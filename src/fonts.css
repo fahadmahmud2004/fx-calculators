@@ -1,0 +1,10 @@
+@font-face { font-family: 'LCD'; src: url('./font/lcd.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdA'; src: url('./font/lcd-slab.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdB'; src: url('./font/lcd-dots.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdM'; src: url('./font/lcd-tails.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Seven'; src: url('./font/seven.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'CalcClassic'; src: url('./font/key-classic.woff2') format('woff2'); }
+@font-face { font-family: 'CalcSecond'; src: url('./font/key-second.woff2') format('woff2'); }
+@font-face { font-family: 'CalcEx'; src: url('./font/key-ex.woff2') format('woff2'); font-weight: 400 700; }
+@font-face { font-family: 'CalcCw'; src: url('./font/key-cw.woff2') format('woff2'); }
+@font-face { font-family: 'CalcMath'; src: url('./font/key-math.woff2') format('woff2'); font-style: italic; }

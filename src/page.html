@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculator</title>
+<style>
+  html { color-scheme: light; background: #fbf6ec; }
+  body { margin: 0; padding: 14px 0; }
+</style>
+</head>
+<body>
+<script>/*CASIO*/</script>
+<script>
+  // casio.html?model=991ex&color=black&lang=en : each word after ? becomes a setting
+  const el = document.createElement('casio-calc');
+  el.setAttribute('keys', 'page');
+  new URLSearchParams(location.search).forEach((v, k) => /^(model|color|lang|bar|width|cover|sound|keys|save)$/.test(k) && el.setAttribute(k, v));
+  document.documentElement.lang = el.getAttribute('lang') === 'en' ? 'en' : 'bn';
+  document.body.append(el);
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "fx-calculators",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Realistic scientific calculators for the web: fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS in one file.",
+  "author": "Fahad Mahmud (https://freakingwaves.com)",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/fahadmahmud2004/fx-calculators",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fahadmahmud2004/fx-calculators.git"
+  },
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p .",
+    "test": "node --test test/*.test.mjs",
+    "build": "tsc -p . && node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.7",
+    "qrcode-generator": "^2.0.4",
+    "typescript": "^5.6.0"
+  }
+}

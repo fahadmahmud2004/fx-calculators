@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fx-calculators</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, 'Noto Sans Bengali', sans-serif; background: #f4f2ea; color: #1c1613; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; }
+  @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } }
+  h1 { font-size: 1.5rem; margin: 0 0 16px; } h2 { font-size: 1rem; margin: 20px 0 6px; }
+  label { display: grid; gap: 4px; margin-bottom: 12px; font-weight: 600; }
+  select { font: inherit; padding: 10px 12px; border: 0; border-radius: 12px; background: #fff; color: inherit; }
+  pre { margin: 0; padding: 14px; border-radius: 12px; background: #1c1613; color: #f4f2ea; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, monospace; user-select: all; }
+  button { margin-top: 8px; border: 0; border-radius: 99px; padding: 10px 18px; font: 600 .95rem system-ui, sans-serif; background: #c10000; color: #fff; cursor: pointer; }
+  footer { grid-column: 1 / -1; font-size: .9rem; color: #5d554e; } a { color: #a80000; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>fx-calculators</h1>
+    <p>Pick a model and a colour, try it, then copy the code for your own site.</p>
+    <label>Model <select id="model"></select></label>
+    <label>Colour <select id="color"></select></label>
+    <label>Buttons above it (sound, cover, full screen) <select id="bar"><option value="">Hide</option><option value="on">Show</option></select></label>
+    <label>Language <select id="lang"><option value="en">English</option><option value="">বাংলা</option></select></label>
+    <label>Width <select id="width"><option value="">Normal (430px)</option><option>360</option><option>300</option><option>240</option></select></label>
+    <h2>In your HTML</h2><pre id="tag"></pre><button type="button" data-copy="tag">Copy</button>
+    <h2>Where only an iframe works (WordPress, Blogger, Google Sites)</h2><pre id="frame"></pre><button type="button" data-copy="frame">Copy</button>
+  </section>
+  <section id="show"></section>
+  <footer>Made by Fahad Mahmud, <a href="https://freakingwaves.com">Freaking Waves</a>. <a href="https://github.com/fahadmahmud2004/fx-calculators">Source on GitHub</a>, Apache 2.0.<br>CASIO and the model names are trademarks of CASIO COMPUTER CO., LTD. This project is not affiliated with CASIO.</footer>
+</main>
+<script src="casio.js"></script>
+<script>
+  const CDN = 'https://cdn.jsdelivr.net/gh/fahadmahmud2004/fx-calculators@1/casio.js';
+  // an iframe needs casio.html on a real host: this page's own address, or yours
+  const HOME = /^https?:/.test(location.protocol) ? new URL('.', location.href).href : 'https://YOUR-SITE/';
+  const MODELS = {
+    '991ex': ['fx-991EX', { black: 'Black', blue: 'Blue', pink: 'Pink' }],
+    '991cw': ['fx-991CW', { black: 'Black', pink: 'Pink' }],
+    '991es': ['fx-991ES PLUS', { black: '2nd Edition, Black', blue: '2nd Edition, Blue', pink: '2nd Edition, Pink', classic: '1st Edition, Silver' }],
+    '100ms': ['fx-100MS', { black: '2nd Edition, Black', classic: '1st Edition, Black' }],
+  };
+  const $ = (id) => document.getElementById(id), opt = (v, t) => new Option(t, v);
+  $('model').append(opt('', 'All, with a picker'), ...Object.entries(MODELS).map(([id, m]) => opt(id, m[0])));
+  const colors = () => $('color').replaceChildren(opt('', 'All, with a picker'), ...Object.entries(MODELS[$('model').value]?.[1] ?? {}).map(([id, t]) => opt(id, t)));
+  const draw = () => {
+    const fixed = $('model').value && $('color').value;
+    $('bar').disabled = !fixed;
+    const set = Object.fromEntries(['model', 'color', 'bar', 'lang', 'width'].map((k) => [k, k === 'bar' && !fixed ? '' : $(k).value]).filter(([, v]) => v));
+    const el = document.createElement('casio-calc');
+    for (const [k, v] of Object.entries(set)) el.setAttribute(k, v);
+    $('show').replaceChildren(el);
+    const at = Object.entries(set).map(([k, v]) => ` ${k}="${v}"`).join(''), w = +(set.width ?? 430) + 24;
+    $('tag').textContent = `<script src="${CDN}" defer><\/script>\n<casio-calc${at}></casio-calc>`;
+    const q = new URLSearchParams(set).toString();
+    $('frame').textContent = `<iframe src="${HOME}casio.html${q ? '?' + q : ''}" style="width:100%;max-width:${w}px;height:${Math.round((w - 24) * 2.17) + 70 + (fixed && !set.bar ? 0 : 200)}px;border:0" allow="fullscreen; vibrate; gyroscope; accelerometer" title="Calculator"></iframe>`;
+  };
+  $('model').onchange = () => (colors(), draw());
+  for (const k of ['color', 'bar', 'lang', 'width']) $(k).onchange = draw;
+  document.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => {
+    try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren($(b.dataset.copy)); b.textContent = 'Selected, now copy it'; }
+    setTimeout(() => (b.textContent = 'Copy'), 1600);
+  }));
+  $('model').value = '991ex'; colors(); $('color').value = 'black'; draw();
+</script>
+</body>
+</html>
