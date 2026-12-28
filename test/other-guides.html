@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><title>.</title><style>body{margin:0;font:11px sans-serif;background:#fff}#o{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#o>div{border:1px solid #999}.w{position:relative;overflow:hidden}.f{color:#fff;background:#c00;grid-column:1/-1;padding:2px}#stage{position:absolute;left:-3000px;top:0;width:430px}</style><div id=o></div><div id=stage></div><script src=other-guides-cases.js></script><script src=../casio.js></script><script>
+// The examples in CASIO's guides for the 991EX, 991ES PLUS and 100MS, typed key by key.
+// Open it as other-guides.html?991ex and hold the screens against the guide; `=text` checks one by itself.
+const KEY={'+':'plus','-':'minus','*':'mul','/':'div','(':'lp',')':'rp','=':'eq',e10:'exp',u:'up',d:'down',l:'left',r:'right',sh:'shift',al:'alpha'};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),model=location.search.slice(1)||'991ex';
+window.LOG=[];
+async function run(L=CASES[model]){o.innerHTML='';for(let n=0;n<L.length;n++){stage.innerHTML='';const el=document.createElement('casio-calc');for(const[k,v]of Object.entries({model,color:'black',lang:'en',save:'off',sound:'off',width:'430'}))el.setAttribute(k,v);stage.append(el);const a=el.calc.app;await wait(5);
+const bad=m=>{LOG.push(n+': '+m);const d=document.createElement('div');d.className='f';d.textContent=n+': '+m;o.append(d)};
+for(const t of L[n].match(/@\S+|\S+/g)){
+ if(t==='~'){await wait(2500);continue}
+ if(t[0]==='@'){await wait(30);snap(el,n+' '+t.slice(1).replace(/_/g,' '));continue}
+ const id=KEY[t]||t;if(a.keys.has(id)){a.press(id);await wait(8);continue}
+ if(/^[\d.]+$/.test(t)){for(const c of t){a.press(c==='.'?'dot':'n'+c);await wait(8)}continue}
+ bad('?? '+t)}
+}document.title='done'}
+function snap(el,name){const src=el.shadowRoot.querySelector('.calc'),r=el.shadowRoot.querySelector('.lcd').getBoundingClientRect(),b=el.getBoundingClientRect();
+ const box=document.createElement('div');box.innerHTML=`<b></b><div class=w></div>`;box.firstChild.textContent=name;o.append(box);
+ const w=box.querySelector('.w'),k=w.clientWidth/r.width;w.style.height=r.height*k+'px';const h=document.createElement('div');h.style.cssText=`position:absolute;width:430px;transform-origin:0 0;transform:scale(${k}) translate(${b.left-r.left}px,${b.top-r.top}px)`;w.append(h);const s=h.attachShadow({mode:'open'});
+ s.innerHTML=el.shadowRoot.querySelector('style').outerHTML;const c=src.cloneNode(true);c.querySelectorAll('.kc,.cclip,.base,.sol,.shine,.c-card').forEach(e=>e.remove());s.append(c)}
+run();
+</script>

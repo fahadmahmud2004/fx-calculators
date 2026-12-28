@@ -12,7 +12,7 @@ export interface Setup {
   cplx: 'rect' | 'polar';
   freq: boolean;
   roots: boolean;
-  table: 'f' | 'fg';
+  table: 'f' | 'fg' | 'g';
   mark: 'dot' | 'comma';
   sep: boolean;
   contrast: number;
@@ -22,11 +22,15 @@ export interface Setup {
   auto?: boolean;
   show?: 'formula' | 'value';
   small?: boolean;
+  /** minutes until the machine turns itself off */
+  apo?: 10 | 60;
   qr?: 3 | 11;
 }
 export const DEFAULT_SETUP: Setup = {
   io: 'math', angle: 'deg', fmt: { t: 'norm', n: 1 }, eng: false, frac: 'dc', cplx: 'rect', freq: false, roots: true, table: 'fg', mark: 'dot', sep: false, contrast: 5,
 };
+/** The older machines print X in capitals, the 100MS has its own letters for statistics, and the CW a short sign for negative numbers. */
+export const look = { ms: false, old: false, caps: false, cw: false, ex: false };
 export type View = 'std' | 'dec' | 'mixed' | 'dms' | 'fact';
 export const isMath = (s: Setup) => s.io === 'math' || s.io === 'mathDec';
 
@@ -34,14 +38,19 @@ export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 export const fr = (a: string, b: string) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
 const RAD = RADICAL;
 export const rt = (a: string, idx = '') => `<span class="rt">${idx && `<span class="ri">${idx}</span>`}${RAD}<span class="rb">${a}</span></span>`;
-const minus = (s: string) => s.replace('-', '−');
+const NEG = () => (look.cw ? '‐' : '−');
+const minus = (s: string) => s.replace('-', NEG());
 
 function digits(s: string, set: Setup): string {
   const [i, f] = s.split('.');
   const whole = set.sep ? i.replace(/\B(?=(\d{3})+$)/g, '<i class="sp"></i>') : i;
   return minus(whole) + (f || set.seg ? (set.mark === 'dot' ? '.' : ',') + (f ?? '') : '');
 }
-const sci = (m: string, e: number, set: Setup) => `${digits(m, set)}<span class="xp"><span class="x10">×10</span><sup>${minus(set.seg ? String(e).replace(/^(-?)(\d)$/, '$10$2') : String(e))}</sup></span>`;
+const sci = (m: string, e: number, set: Setup) => {
+  // the ES PLUS sets a small ten, and the minus of the power stands on it
+  if (look.caps && !look.ms) return `${digits(m, set)}<span class="xp">×${e < 0 ? '₁' : '⏨'}<sup>${Math.abs(e)}</sup></span>`;
+  return `${digits(m, set)}<span class="xp"><span class="x10">×10</span><sup>${minus(set.seg ? String(e).replace(/^(-?)(\d)$/, '$10$2') : String(e))}</sup></span>`;
+};
 
 const PREFIX: Record<string, string> = { '-15': 'f', '-12': 'p', '-9': 'n', '-6': 'μ', '-3': 'm', '3': 'k', '6': 'M', '9': 'G', '12': 'T', '15': 'P', '18': 'E' };
 /** `shift` is how far the ENG key has moved the exponent, or undefined for normal display. */
@@ -72,13 +81,23 @@ export function fmtNum(v: number, set: Setup, shift?: number): string {
 }
 
 const len = (n: bigint) => String(n < 0n ? -n : n).length;
+/** Digits of a fraction as the guides count them: as a mixed number, with its separators. */
+function digitsOf(n: bigint, d: bigint): number {
+  const a = n < 0n ? -n : n;
+  return a > d ? len(a / d) + len(a % d) + len(d) + 2 : len(a) + len(d) + 1;
+}
+/** What Rnd( leaves: the value as Fix, Sci or Norm would show it. */
+export function rounded(v: number, set: Setup): number {
+  if (set.fmt.t === 'fix' && Math.abs(v) < 1e10) return Number(v.toFixed(set.fmt.n));
+  return Number(v.toPrecision(set.fmt.t === 'sci' ? set.fmt.n || 10 : 10));
+}
 /** Would the real calculator show this exact form? */
 function showable(x: Ex): boolean {
   if (!x.length) return true;
   if (x.length > 2) return false;
   if (x.length === 1 && x[0].s === 1) {
     const t = x[0];
-    if (t.p === 0) return t.d === 1n ? false : len(t.n) + len(t.d) + 1 <= 10;
+    if (t.p === 0) return t.d === 1n ? false : digitsOf(t.n, t.d) <= 10;
     return t.p === 1 && len(t.n) + len(t.d) <= 8;
   }
   return x.every((t) => t.p === 0 && t.s < 1000 && len(t.n) <= 3 && len(t.d) <= 2);
@@ -93,18 +112,26 @@ const single = (t: Term): string => {
 function fmtEx(x: Ex, set: Setup, mixed: boolean): string {
   const q = x.length === 1 && x[0].s === 1 && x[0].p === 0 ? x[0] : null;
   if (q) {
-    const n = q.n < 0n ? -q.n : q.n, sign = q.n < 0n ? '−' : '';
+    const n = q.n < 0n ? -q.n : q.n, sign = q.n < 0n ? NEG() : '';
     const m = mixed && n > q.d;
-    if (!isMath(set)) return m ? `${sign}${n / q.d}⌟${n % q.d}⌟${q.d}` : `${sign}${n}⌟${q.d}`;
+    const end = set.seg ? (set.mark === 'dot' ? '.' : ',') : '';
+    if (!isMath(set)) return (m ? `${sign}${n / q.d}⌟${n % q.d}⌟${q.d}` : `${sign}${n}⌟${q.d}`) + end;
     return m ? `${sign}${n / q.d}${fr(String(n % q.d), String(q.d))}` : sign + fr(String(n), String(q.d));
   }
-  // √a/d ± √b/d goes over one line; the positive term leads
-  const t = [...x].sort((a, b) => (a.n < 0n ? 1 : 0) - (b.n < 0n ? 1 : 0));
+  // √a/d ± √b/d goes over one line; the positive term leads, on the ClassWiz the rational one
+  const t = [...x].sort((a, b) => ((look.cw || look.ex) && (a.s === 1) !== (b.s === 1) ? (a.s === 1 ? -1 : 1) : (a.n < 0n ? 1 : 0) - (b.n < 0n ? 1 : 0)));
+  // the ClassWiz brings 1+√2/2 over one line as well
+  if (t.length === 2 && t[0].d !== t[1].d && (look.cw || look.ex)) {
+    let [g, h] = [t[0].d, t[1].d];
+    while (h) [g, h] = [h, g % h];
+    const all = (t[0].d * t[1].d) / g;
+    t.forEach((k, i) => (t[i] = { ...k, n: (k.n * all) / k.d, d: all }));
+  }
   if (t.length === 2 && t[0].d === t[1].d && t[0].d > 1n) {
     const [a, b] = t.map((k) => ({ ...k, d: 1n }));
-    return fr((a.n < 0n ? '−' : '') + single(a) + (b.n < 0n ? '−' : '+') + single(b), String(t[0].d));
+    return fr((a.n < 0n ? NEG() : '') + single(a) + (b.n < 0n ? '−' : '+') + single(b), String(t[0].d));
   }
-  return t.map((k, i) => (k.n < 0n ? '−' : i ? '+' : '') + single(k)).join('');
+  return t.map((k, i) => (k.n < 0n ? (i ? '−' : NEG()) : i ? '+' : '') + single(k)).join('');
 }
 /** True when the value has a form other than a plain decimal. */
 export const hasExact = (a: R, set: Setup) => !!a.x && showable(a.x) && a.x.length > 0 && (isMath(set) || !!asRat(a));
@@ -114,7 +141,7 @@ export function fmtDms(v: number, set: Setup): string {
   const sec = Math.round(Math.abs(v) * 360000) / 100;
   const d = Math.floor(sec / 3600), m = Math.floor((sec - d * 3600) / 60);
   const s = Number((sec - d * 3600 - m * 60).toFixed(2));
-  return `${v < 0 ? '−' : ''}${d}°${m}${set.seg ? '°' : '<i class="pr">′</i>'}${digits(String(s), set)}${set.seg ? '°' : '<i class="pr">″</i>'}`;
+  return `${v < 0 ? NEG() : ''}${d}°${m}${set.seg ? '°' : '<i class="pr">′</i>'}${digits(String(s), set)}${set.seg ? '' : '<i class="pr">″</i>'}`;
 }
 export function factorise(v: number): string {
   let n = Math.abs(v);
@@ -126,7 +153,7 @@ export function factorise(v: number): string {
   }
   // what cannot be split any further on the machine stays in brackets
   if (n > 1) out.push(n < 1018081 ? String(n) : `(${n})`);
-  return (v < 0 ? '−' : '') + out.join('×');
+  return (v < 0 ? NEG() : '') + out.join('×');
 }
 export function fmtR(a: R, set: Setup, view: View = 'std', shift?: number): string {
   if (view === 'dms') return fmtDms(a.v, set);
@@ -138,9 +165,14 @@ export function fmtR(a: R, set: Setup, view: View = 'std', shift?: number): stri
 export function fmtC(z: C, set: Setup, view: View = 'std', want?: 'polar' | 'rect', shift?: number): string {
   if (z.im.v === 0 && want !== 'polar') return fmtR(z.re, set, view, shift);
   if ((want ?? set.cplx) === 'polar') return `${fmtR(cabs(z), set, view)}∠${fmtR(carg(z, set.angle), set, view)}`;
-  const im = fmtR(z.im, set, view, shift).replace(/^−/, '');
+  const im = fmtR(z.im, set, view, shift).replace(/^[−‐]/, '');
+  const p = z.re.x, q = z.im.x;
+  // the CW writes both parts over one line
+  if (look.cw && view === 'std' && shift === undefined && p?.length === 1 && q?.length === 1 && p[0].d === q[0].d && p[0].d > 1n && p[0].s * q[0].s > 1 && !p[0].p && !q[0].p && isMath(set) && hasExact(z.re, set) && hasExact(z.im, set))
+    return fr(`${p[0].n < 0n ? NEG() : ''}${single({ ...p[0], d: 1n })}${q[0].n < 0n ? '−' : '+'}${single({ ...q[0], d: 1n })}<i class="im">i</i>`, String(p[0].d));
   const re = z.re.v === 0 ? '' : fmtR(z.re, set, view, shift);
-  return `${re}${z.im.v < 0 ? '−' : re ? '+' : ''}${im === '1' ? '' : im}<i class="im">i</i>`;
+  if (re && look.caps && !look.ms && !isMath(set)) return `<span class="ln2">${re}</span><span class="ln2">${z.im.v < 0 ? '−' : '+'}${im === '1' ? '' : im}<i class="im">i</i></span>`;
+  return `${re}${z.im.v < 0 ? (re ? '−' : NEG()) : re ? '+' : ''}${im === '1' ? '' : im}<i class="im">i</i>`;
 }
 export function fmtM(m: M, set: Setup, view: View = 'std'): string {
   let rows = '';
@@ -150,8 +182,10 @@ export function fmtM(m: M, set: Setup, view: View = 'std'): string {
 export function fmtV(v: V, set: Setup, view: View = 'std', want?: 'polar' | 'rect', shift?: number): string {
   if (v.t === 'm') return fmtM(v, set, view);
   if (v.t === 'p') {
-    const [p, q] = v.names;
-    return p ? `${p}=${fmtR(v.a, set, view)}, ${q}=${fmtR(v.b, set, view)}` : `${fmtR(v.a, set)}, ${q}=${fmtR(v.b, set)}`;
+    const [p, q] = look.cw ? v.names.map((n) => (/^[xy]$/.test(n) ? `<i class="v">${n}</i>` : n)) : v.names, gap = look.ms ? ', ' : ',';
+    // in line mode the ES PLUS gives each number a line
+    if (look.caps && !look.ms && !isMath(set) && p) return `<span class="ln2"><i class="l2">${p}=</i>${fmtR(v.a, set, view)}</span><span class="ln2"><i class="l2">${q}=</i>${fmtR(v.b, set, view)}</span>`;
+    return p ? `${p}=${fmtR(v.a, set, view)}${gap}${q}=${fmtR(v.b, set, view)}` : `${fmtR(v.a, set)}${gap}${q}=${fmtR(v.b, set)}`;
   }
   return fmtC(v, set, view, want, shift);
 }

@@ -5,6 +5,8 @@ import { bracket, evaluate, parse, run, varsIn, VARS, type Item, type M, type No
 import { Editor, rowHtml, tokenHtml } from './editor';
 import { esc, fmtC, fmtR, fmtV, hasExact, isMath, type View } from './format';
 import { evalBase, fmtBase, newton, type Base } from './tools';
+import { at, drawGrid, drawList, end, line, WARN } from './cwdraw';
+import { drawEs } from './esdraw';
 import type { App } from './app';
 import type { Key } from './models';
 
@@ -21,15 +23,18 @@ export interface Screen {
 }
 /** The error messages, in each machine's own words. */
 export function errHtml(app: App, kind: string): string {
+  if (app.model.id === '991cw') return at(3, 10, /^(Cannot Solve|Time Out)$/.test(kind) ? kind : kind === 'Undefined' ? 'Not Defined' : `${kind} ERROR`) + WARN + line(3, 'Back', { on: true });
   if (kind === 'Insufficient MEM') return '<div class="er"><b>Insufficient MEM</b></div>';
   const ms = app.model.id === '100ms', es = app.model.id === '991es';
-  const name = kind === 'Cannot Solve' ? (app.hi ? 'Cannot Solve' : es ? "Can't Solve" : 'Math ERROR') : `${ms && kind === 'Syntax' ? 'Syntax' : ms && kind === 'Argument' ? 'Arg' : ms && kind === 'Dimension' ? 'Dim' : kind} ERROR`;
+  const name = kind === 'Cannot Solve' ? (app.hi ? 'Cannot Solve' : "Can't Solve") : `${ms && kind === 'Syntax' ? 'Syntax' : ms && kind === 'Argument' ? 'Arg' : ms && kind === 'Dimension' ? 'Dim' : kind} ERROR`;
   return `<div class="er"><b>${name}</b>${ms ? '' : app.hi ? '<span>[AC]&nbsp;&nbsp;:Cancel</span><span>[◀][▶]:Goto</span>' : '<span>[AC]&nbsp; :Cancel</span><span>[◀][▶]:Goto</span>'}</div>`;
 }
 const arrows = (up: boolean, dn: boolean) => `${dn ? '▼' : ''}${up ? '▲' : ''}`;
 
 /** Keys that type or move within an input line. */
 export function editKey(ed: Editor, a: string, app: App): boolean {
+  // on the CW the ×10 key sets up a power to fill in
+  if (a === 'i:×₁₀' && ed.math && app.model.id === '991cw') return ed.insert('×', '1', '0'), ed.tpl('pow'), true;
   if (a.startsWith('i:')) {
     const t = a.slice(2);
     if (t === '(−)') ed.insert('−');
@@ -41,7 +46,7 @@ export function editKey(ed: Editor, a: string, app: App): boolean {
     if (k === 'cbrt') ed.math ? ed.tpl('root', [['3']]) : ed.insert('∛(');
     else if (k === 'pow10') ed.insert('1', '0'), ed.tpl('pow');
     else if (k === 'powe') ed.insert('e'), ed.tpl('pow');
-    else if (k === 'root' && !ed.math) ed.insert('ˣ√');
+    else if (k === 'root' && !ed.math) ed.insert('ˣ√(');
     else ed.tpl(k as TplKind);
     return true;
   }
@@ -52,13 +57,31 @@ export function editKey(ed: Editor, a: string, app: App): boolean {
     case 'del': ed.del(); return true;
     case 'ins': ed.math ? (ed.wrap = !ed.wrap) : (ed.over = !ed.over); return true;
     case 'undo': ed.undo(); return true;
+    case 'next': case 'prev': ed.out(a === 'next'); return true;
+    case 'pgup': ed.home(); return true;
+    case 'pgdn': ed.end(); return true;
     case 'dms': ed.insert('°'); return true;
   }
   return false;
 }
-const CONTINUES = /^i:(\+|−|×|÷|÷R|nPr|nCr|∠|•|²|³|⁻¹|!|%|\^|ˣ√|and|or|xor|xnor|ᵒ|ʳ|ᵍ|cv:.*|u:.*|▸.*|s:(x̂|ŷ|x̂1|x̂2|▸t)|⌟|×₁₀)$/;
+const CONTINUES = /^i:(\+|−|×|÷|÷R|nPr|nCr|∠|•|²|³|⁻¹|!|%|\^|ˣ√\(?|and|or|xor|xnor|ᵒ|ʳ|ᵍ|cv:.*|u:.*|▸.*|s:(x̂|ŷ|x̂1|x̂2|▸t)|⌟|×₁₀)$/;
 
+/** What a value can be turned into from the FORMAT menu of the CW. */
+interface Shown { view: View; shiftE?: number; want?: 'polar' | 'rect'; engs?: boolean }
+function convert(s: Shown, app: App, to: string) {
+  s.shiftE = undefined;
+  s.engs = to === 'eng';
+  if (to === 'polar' || to === 'rect') s.want = to;
+  else if (to === 'eng') (s.view = 'dec'), (s.shiftE = app.set.eng ? -1 : 0);
+  else if (to === 'improper' || to === 'mixed') s.view = (to === 'mixed') === (app.set.frac === 'abc') ? 'std' : 'mixed';
+  else s.view = to as View;
+}
+/** ▶ and ◀ move the decimal point three places while these two marks are lit. */
+const MARKS = '<svg class="en" viewBox="0 0 9 12"><path d="M0 0v6L9 3zM9 6.500v5L1 9z"/></svg>';
 interface Hist { row: Row; v?: V; view?: View; want?: 'polar' | 'rect' }
+
+/** the 100MS asks for the variables as they stand in the sum */
+const inOrder = (vars: string[], row: Row) => [...vars].sort((a, b) => row.indexOf(a) - row.indexOf(b));
 
 /** The main calculation screen; matrix, vector, complex and statistics modes use it too. */
 export class CalcScreen implements Screen {
@@ -69,6 +92,13 @@ export class CalcScreen implements Screen {
   shiftE: number | undefined;
   want?: 'polar' | 'rect';
   note = '';
+  /** the CW's ENG Conversion Mode, and how the answer stood before a conversion */
+  engs = false;
+  private plain: Shown = { view: 'std' };
+  /** the first sum still on the display of the CW in line mode */
+  private from = 0;
+  /** where back goes from an empty line */
+  leave?: () => void;
   hist: Hist[] = [];
   at = 0;
   queue: Node[] = [];
@@ -78,11 +108,15 @@ export class CalcScreen implements Screen {
   /** 100MS: which half of a complex answer shows, and the first number of A×B% */
   imag = false;
   private pct: C | null = null;
+  /** 100MS: of a sum with colons only the part just worked out is on the display */
+  private parts: Row[] = [];
   constructor(public app: App, public mode = 'comp') {
     this.ed = new Editor(isMath(app.set) && app.model.id !== '100ms');
   }
   get ind() {
-    const up = this.at > 0 || (!this.res && this.hist.length > 0), dn = this.at < this.hist.length - 1 && !!this.res;
+    if (this.app.model.id === '991cw' && !/^(comp|cmplx)$/.test(this.mode)) return '';
+    const last = this.app.model.id === '991cw' && !!this.res && this.at === this.hist.length - 1;
+    const up = last || this.at > 0 || (!this.res && this.hist.length > 0), dn = this.at < this.hist.length - 1 && !!this.res;
     const ri = this.app.model.id === '100ms' && this.res?.t === 'c' && this.res.im.v !== 0;
     return `${ri ? 'R⇔I ' : ''}${arrows(up, dn)}${this.queue.length ? ' Disp' : ''}`;
   }
@@ -93,22 +127,36 @@ export class CalcScreen implements Screen {
     }
     const note = this.note ? `<span class="nt">${this.note}</span>` : '';
     let v = this.res;
+    const part = ms && v && this.parts.length > 1 ? this.parts[this.parts.length - 1 - this.queue.length] : null;
     if (ms && v?.t === 'p') v = cx(v.a);
     if (ms && v?.t === 'c' && v.im.v !== 0) {
       const polar = (this.want ?? this.app.set.cplx) === 'polar';
       const part = polar ? (this.imag ? carg(v, this.app.set.angle) : cabs(v)) : this.imag ? v.im : v.re;
       return `<div class="ex">${this.ed.html(false)}</div><div class="an">${this.imag && polar ? '<small>∠</small>' : ''}${fmtR(part, this.app.set, this.view, this.shiftE)}${this.imag && !polar ? '<small>i</small>' : ''}</div>`;
     }
-    if (!v && this.intro && this.ed.empty && !this.note) return `<div class="ex">${this.ed.html()}</div><div class="an">${this.intro}</div>`;
-    const ans = v ? fmtV(v, this.app.set, this.view, this.want, this.shiftE) : ms ? '0.' : '';
-    return `<div class="ex">${this.ed.html(!this.res)}${note}</div><div class="an">${ans}</div>`;
+    if (!v && this.intro && this.ed.empty && !this.note) return `<div class="ex">${this.ed.html()}</div><div class="an two">${this.intro}</div>`;
+    if (this.app.hi && !this.ed.math) return this.lines(v, note);
+    const ans = v ? fmtV(v, this.app.set, this.view, this.want, this.shiftE) + (this.engs ? MARKS : '') : ms ? '0.' : '';
+    return `<div class="ex">${part ? rowHtml(part) : this.ed.html(!this.res)}${note}</div><div class="an">${ans}</div>`;
+  }
+  /** The ClassWiz on one line writes the answer right under its sum, and the CW keeps the sums before it as well. */
+  private lines(v: V | null, note: string): string {
+    const s = this.app.set, ans = (x: V, h: Shown) => {
+      const p = x.t === 'c' && x.im.v ? fmtC(x, s, h.view, h.want, h.shiftE).match(/^(.*?)([+−∠](?:(?!<sup>)[^+−∠])*<i class="im">i<\/i>|∠.*)$/) : null;
+      const parts = x.t === 'p' ? fmtV(x, s, h.view).split(/,(?= |<|r|θ)\s*/) : p && p[1] ? [p[1], p[2]] : [fmtV(x, s, h.view, h.want, h.shiftE)];
+      return parts.map((t, i) => `<div class="lr">${t}${h.engs && i === parts.length - 1 ? MARKS : ''}</div>`).join('');
+    };
+    const past = this.app.model.id === '991cw' ? this.hist.slice(this.from, v ? this.at : undefined).slice(-3) : [];
+    return `<div class="lns${s.small ? ' tn' : ''}">${past.map((h) => `<div class="le">${rowHtml(h.row)}</div>${h.v ? ans(h.v, { view: h.view ?? 'std', want: h.want }) : ''}`).join('')}<div class="le">${this.ed.html(!v)}${note}</div>${v ? ans(v, this) : ''}</div>`;
   }
   reset(row: Row = []) {
     this.res = this.err = null;
+    this.engs = false;
     this.note = '';
     this.view = 'std';
     this.shiftE = this.want = undefined;
     this.queue = [];
+    this.parts = [];
     this.again = this.pct = null;
     this.imag = false;
     this.ed.math = isMath(this.app.set) && this.app.model.id !== '100ms';
@@ -123,11 +171,19 @@ export class CalcScreen implements Screen {
     // on one line, a fraction is only the answer when a fraction was typed
     this.view = io === 'mathDec' || io === 'lineDec' || (io === 'line' && !row.includes('⌟')) ? 'dec' : 'std';
     this.shiftE = undefined;
+    this.engs = false;
+    this.plain = { view: this.view, want: this.want };
     this.app.remember(v);
     if (keep) {
       this.hist.push({ row, v, view: this.view, want: this.want });
-      if (this.hist.length > 30) this.hist.shift();
+      if (this.hist.length > 30) this.hist.shift(), (this.from = Math.max(0, this.from - 1));
       this.at = this.hist.length - 1;
+    }
+    // a matrix has a screen of its own
+    if (v.t === 'm' && this.app.model.id !== '100ms') {
+      this.hist.pop();
+      this.res = null;
+      this.app.matrix(v.vec ? 'VctAns' : 'MatAns');
     }
   }
   fail(e: unknown) {
@@ -146,6 +202,7 @@ export class CalcScreen implements Screen {
       const nodes = parse(row, env);
       if (nodes.some((n) => n.t === 'set')) throw new CalcError('Syntax');
       this.queue = nodes.slice(1);
+      this.parts = row.reduce<Row[]>((p, x) => (x === ':' ? p.push([]) : p[p.length - 1].push(x), p), [[]]);
       const v = nodes.length === 1 ? evaluate(row, env) : run(nodes[0], env);
       this.want = env.want;
       const seen = this.app.hi ? bracket(row) : row;
@@ -153,6 +210,7 @@ export class CalcScreen implements Screen {
       this.show(v, seen);
       if (row.includes('°') && v.t === 'c' && v.im.v === 0) this.view = 'dms';
       if (view) this.view = view;
+      this.plain = { view: this.view, want: this.want };
       return v;
     } catch (e) {
       this.fail(e);
@@ -176,13 +234,36 @@ export class CalcScreen implements Screen {
       this.fail(e);
     }
   }
+  /** What only the CW does. */
+  private cw(a: string): boolean {
+    if (this.engs) {
+      if (a === 'left' || a === 'right') return (this.shiftE! += a === 'right' ? -1 : 1), true;
+      if (/^(ac|back|eq)$/.test(a)) return (this.engs = false), true;
+    }
+    if (a === 'ac') this.from = this.hist.length;
+    if (a.startsWith('f:')) return this.res && convert(this, this.app, a.slice(2)), true;
+    if (a === 'back') {
+      if (this.res) this.reset(this.ed.copy());
+      else if (this.ed.empty) this.leave?.();
+      return true;
+    }
+    if (!this.res) return false;
+    // EXE takes a conversion back before it works the sum out again
+    if (a === 'eq' && !this.queue.length && (this.view !== this.plain.view || this.want !== this.plain.want || this.shiftE !== undefined)) return Object.assign(this, { want: undefined, shiftE: undefined }, this.plain), true;
+    if (a === 'pgup' || a === 'pgdn') return this.reset(this.ed.copy()), a === 'pgup' && this.ed.home(), true;
+    return false;
+  }
   private single(): R | null {
     return this.res?.t === 'c' && this.res.im.v === 0 ? this.res.re : null;
   }
   act(a: string): boolean | void {
+    // ENG is the key of i in the Complex mode, and of ∠ with SHIFT on the EX
+    if (this.app.mode === 'cmplx' && !this.err && (a === 'eng' || (a === 'engl' && this.app.model.id === '991ex'))) a = a === 'eng' ? 'i:i' : 'i:∠';
+    if (this.app.hi && a === 't:abs' && /^(mat|vct)$/.test(this.mode)) a = 'i:Abs(';
     if (this.err) {
-      if (a === 'ac') this.reset();
-      else if (a === 'left' || a === 'right' || a === 'back') {
+      const cw = this.app.model.id === '991cw';
+      if (a === 'ac' && !cw) this.reset();
+      else if (a === 'left' || a === 'right' || a === 'back' || (cw && (a === 'eq' || a === 'ac'))) {
         const p = this.err.pos;
         this.err = null;
         this.ed.end();
@@ -190,6 +271,7 @@ export class CalcScreen implements Screen {
       }
       return true;
     }
+    if (this.app.model.id === '991cw' && this.cw(a)) return true;
     if (a === 'ac') return this.reset(), true;
     if (a === 'eq' || a === 'approx') {
       if (this.queue.length) {
@@ -225,7 +307,7 @@ export class CalcScreen implements Screen {
           this.shiftE = undefined;
           return true;
         case 'mixed': this.view = this.view === 'mixed' ? 'std' : 'mixed'; return true;
-        case 'dms': if (one) this.view = this.view === 'dms' ? 'std' : 'dms'; return true;
+        case 'dms': if (one) this.view = this.view !== 'dms' ? 'dms' : this.plain.view !== 'dms' ? this.plain.view : isMath(this.app.set) ? 'std' : 'dec'; return true;
         case 'fact':
           if (one && isInt(one) && Math.abs(one.v) > 1 && Math.abs(one.v) < 1e10) this.view = this.view === 'fact' ? 'std' : 'fact';
           return true;
@@ -237,6 +319,7 @@ export class CalcScreen implements Screen {
         case 'polar': case 'rect': this.want = a; return true;
         case 'std': case 'dec': this.view = a; this.shiftE = undefined; return true;
         case 'left': case 'right': {
+          if (this.app.wide) return (this.app.pan += a === 'right' ? 1 : -1), true;
           const r = this.ed.copy();
           this.reset(r);
           a === 'right' ? this.ed.home() : this.ed.end();
@@ -265,7 +348,6 @@ export class CalcScreen implements Screen {
     if (a === 'calc') return this.calc(), true;
     if (a === 'solve') return this.solve(), true;
     if (a === 'up' && !this.ed.c.path.length) return this.browse(-1), true;
-    if (a === 'eng' && this.app.mode === 'cmplx') a = 'i:i';
     if (a === 'x') a = 'i:X';
     return editKey(this.ed, a, this.app);
   }
@@ -289,7 +371,7 @@ export class CalcScreen implements Screen {
   private calc() {
     const row = this.ed.copy();
     if (!row.length) return;
-    const vars = varsIn(row);
+    const vars = this.app.model.id === '100ms' ? inOrder(varsIn(row), row) : varsIn(row);
     const go = () => {
       try {
         const env = this.app.env(this.mode);
@@ -328,10 +410,11 @@ export class CalcScreen implements Screen {
   private solve() {
     let row = this.ed.copy();
     if (!row.length || this.mode !== 'comp') return;
-    // "Y=X+5,Y" names the unknown on the ES PLUS and 100MS
+    const ms = this.app.model.id === '100ms';
+    // "Y=X+5,Y" names the unknown on the ES PLUS
     let ask1 = '';
     const tail = row.length > 2 && row[row.length - 2] === ',' ? row[row.length - 1] : '';
-    if (!this.app.hi && typeof tail === 'string' && VARS.includes(tail)) (ask1 = tail), (row = row.slice(0, -2));
+    if (!this.app.hi && !ms && typeof tail === 'string' && VARS.includes(tail)) (ask1 = tail), (row = row.slice(0, -2));
     const at = row.indexOf('=');
     const L = at < 0 ? row : row.slice(0, at), R0: Row = at < 0 ? ['0'] : row.slice(at + 1);
     const all = [...new Set([...varsIn(L), ...varsIn(R0), ...(at === 1 && VARS.includes(L[0] as string) ? [L[0] as string] : [])])];
@@ -341,13 +424,13 @@ export class CalcScreen implements Screen {
       let unknown = ask1 || (all.includes('X') ? 'X' : all[all.length - 1]);
       if (!unknown || !all.includes(unknown)) throw new CalcError('Variable');
       // the ClassWiz lists x first and solves for the highlighted one; the others ask for the unknown last
-      const vars = this.app.hi ? [...all].sort((a, b) => (a === 'X' ? -1 : b === 'X' ? 1 : 0)) : [...all.filter((v) => v !== unknown), unknown];
+      const vars = this.app.hi ? [...all].sort((a, b) => (a === 'X' ? -1 : b === 'X' ? 1 : 0)) : ms ? inOrder(all, row) : [...all.filter((v) => v !== unknown), unknown];
       const ask = () =>
         this.app.push(new AskScreen(this.app, {
-          head: rowHtml(row), one: true, pick: this.app.hi,
+          head: rowHtml(row), one: true, pick: this.app.hi, key: ms,
           fields: vars.map((v) => ({ label: this.app.hi ? tokenHtml(v) + ' =' : v === unknown && this.app.model.id === '991es' ? `Solve for ${tokenHtml(v)}` : `${tokenHtml(v)}?`, init: this.app.vars[v] ?? cx(num(0)) })),
           done: (vals, i) => {
-            if (this.app.hi) unknown = vars[i];
+            if (this.app.hi || ms) unknown = vars[i];
             vars.forEach((v, i) => (this.app.vars[v] = vals[i] as C));
             this.app.pop();
             {
@@ -377,6 +460,25 @@ export class CalcScreen implements Screen {
   }
 }
 
+/** An equation for the Solver of the CW: its letters, x first, and the search from a first guess. */
+export function solveFor(app: App, row: Row) {
+  const k = row.indexOf('='), L = k < 0 ? row : row.slice(0, k), R0: Row = k < 0 ? ['0'] : row.slice(k + 1);
+  if (!L.length || !R0.length) throw new CalcError('Syntax');
+  const env = app.env('comp'), [l] = parse(L, env), [r] = parse(R0, env);
+  const vars = [...new Set([...varsIn(L), ...varsIn(R0), ...(k === 1 && VARS.includes(L[0] as string) ? [L[0] as string] : [])])].filter((v) => !/Ans/.test(v)).sort((a, b) => (a === 'X' ? -1 : b === 'X' ? 1 : a < b ? -1 : 1));
+  if (!vars.length) throw new CalcError('Variable');
+  const solve = (v: string, from: number) => {
+    const e = app.env('comp'), sc = { ...e, vars: { ...e.vars } };
+    return newton((x) => {
+      sc.vars[v] = cx({ v: x });
+      const p = run(l, sc), q = run(r, sc);
+      if (p.t !== 'c' || q.t !== 'c' || p.im.v || q.im.v) throw new CalcError('Math');
+      return p.re.v - q.re.v;
+    }, from);
+  };
+  return { vars, solve };
+}
+
 export interface Field { label: string; init?: V; row?: Row; expr?: boolean }
 interface AskOpts {
   head?: string;
@@ -387,11 +489,15 @@ interface AskOpts {
   raw?: boolean;
   /** one value at a time under the expression, instead of a list */
   one?: boolean;
+  /** 100MS: = only goes on to the next one, and SHIFT SOLVE starts the search for the one on the display */
+  key?: boolean;
   /** = on any line runs it (SOLVE), not just on the last */
   pick?: boolean;
 }
 /** Asks for one or more values, or for a formula such as f(x). */
 export class AskScreen implements Screen {
+  /** which function this defines, on the CW */
+  fn?: 'f' | 'g';
   i = 0;
   ed: Editor | null = null;
   vals: (V | Row)[];
@@ -403,7 +509,8 @@ export class AskScreen implements Screen {
   }
   private open() {
     const f = this.o.fields[this.i];
-    this.ed = f.expr ? new Editor(isMath(this.app.set) && this.app.model.id !== '100ms', this.vals[this.i] as Row) : null;
+    // what stands on a line of the spreadsheet's dialogs is dark until something else is typed
+    this.ed = f.expr && !(this.o.raw && this.app.hi) ? new Editor(isMath(this.app.set) && this.app.model.id !== '100ms', this.vals[this.i] as Row) : null;
   }
   get ind() {
     return this.o.fields.length > 1 ? arrows(this.i > 0, this.i < this.o.fields.length - 1) : '';
@@ -443,19 +550,24 @@ export class AskScreen implements Screen {
   act(a: string): boolean | void {
     if (this.err) {
       this.err = null;
-      if (a === 'ac') this.ed = this.o.fields[this.i].expr ? new Editor(this.ed?.math) : null;
+      if (a === 'ac') this.ed = this.o.fields[this.i].expr && !this.o.raw ? new Editor(this.ed?.math) : null;
       return true;
     }
     const f = this.o.fields[this.i], last = this.i === this.o.fields.length - 1;
     if (a.startsWith('tap:')) return this.commit() && ((this.i = +a.slice(4)), this.open()), true;
     if (a === 'eq') {
       // on the ClassWiz a typed value is entered first, and = again runs the screen
-      const typed = !!this.ed && !f.expr;
+      const typed = !!this.ed && (!f.expr || !!this.o.raw);
       if (!this.commit()) return true;
       if (this.app.hi && typed && last) return true;
       if (this.o.pick && !typed) this.o.done(this.vals, this.i);
+      else if (this.o.key) (this.i = Math.min(this.i + 1, this.o.fields.length - 1)), this.open();
       else if (!last) this.i++, this.open();
-      else this.o.done(this.vals, this.i);
+      else {
+        this.o.done(this.vals, this.i);
+        // AC on an answer of the 100MS leads back to the first number
+        if (this.app.model.id === '100ms' && this.o.fields.length > 1) (this.i = 0), this.open();
+      }
       return true;
     }
     if (a === 'ac' || a === 'back') {
@@ -464,6 +576,7 @@ export class AskScreen implements Screen {
       this.o.cancel?.();
       return true;
     }
+    if (a === 'solve' && this.o.key) return this.commit() && this.o.done(this.vals, this.i), true;
     if (a === 'optn' && this.o.optn) return this.o.optn(), true;
     if ((a === 'up' || a === 'down') && !(this.ed && this.ed.vertical(a))) {
       if (!this.commit()) return true;
@@ -472,7 +585,8 @@ export class AskScreen implements Screen {
       return true;
     }
     if (a === 'eng' && this.app.mode === 'cmplx') a = 'i:i';
-    if (!this.ed && /^[it]:|^dms/.test(a)) this.ed = new Editor(isMath(this.app.set) && this.app.model.id !== '100ms' && !this.app.hi);
+    if (!this.ed && a === 'calc' && this.o.raw) a = 'i:=';
+    if (!this.ed && /^[it]:|^dms/.test(a)) this.ed = new Editor(false);
     return this.ed ? editKey(this.ed, a, this.app) : undefined;
   }
 }
@@ -488,6 +602,8 @@ interface MenuOpts {
   /** which choice is set now (the CW marks it) */
   now?: number;
   cancel?: () => void;
+  /** 100MS: arrows show that there are more pages */
+  turn?: boolean;
 }
 const CODES = '123456789ABCDEFMX';
 /** The four machines page, number and mark their menus differently. */
@@ -522,8 +638,9 @@ export class MenuScreen implements Screen {
     return [0, p[0], 0, p.length];
   }
   get ind(): string {
-    if (this.o.icons) return arrows(this.i > 3, this.i < 8);
+    if (this.o.icons) return this.list ? '' : arrows(this.i > 3, this.i < 8);
     const [, , k, n] = this.page(), under = this.app.stack[this.app.stack.indexOf(this) - 1] instanceof MenuScreen;
+    if (this.o.turn) return k < n - 1 ? '→' : k ? '←' : '';
     return this.app.model.id === '991es' && n > 1 ? arrows(k > 0, k < n - 1) : this.app.hi && under ? '◀' : '';
   }
   html() {
@@ -536,11 +653,15 @@ export class MenuScreen implements Screen {
       const at = now.map(([l]) => { const p = Math.round(from * 0.9255); from += l.replace(/<[^>]*>/g, '').length + 1; return p; });
       return `<div class="fm">${now.map(([l], j) => `<span data-i="${s + j}">${l.replace(/[²³⁴]/g, (c) => `<sup>${{ '²': 2, '³': 3, '⁴': 4 }[c]}</sup>`)}</span>`).join(' ')}</div><div class="fn">${now.map((_, j) => `<b data-i="${s + j}" style="--p:${at[j]}">${j + 1}</b>`).join('')}</div>`;
     }
+    if (this.o.icons && this.list) {
+      // three apps in a row, two rows on the display, and a thin bar at the right that shows how far down they are
+      const all = Math.ceil(this.items.length / 3), top = this.top(Math.floor(this.i / 3)), dots = (n: number) => `calc(${n}*var(--px))`;
+      return `<div class="ic">${this.items.slice(top * 3, top * 3 + 6).map(([l], j) => ((i) => `<span class="${i === this.i ? 'on' : ''}" data-i="${i}" aria-label="${l}">${this.o.icons![i]}</span>`)(top * 3 + j)).join('')}</div><i class="sb" style="top:${dots(10 + (62.5 * top) / all)};height:${dots(125 / all)}"></i>`;
+    }
     if (this.o.icons) {
       const code = (i: number) => (i < 9 ? String(i + 1) : String.fromCharCode(56 + i));
       const row = Math.floor(this.i / 4), top = Math.max(0, Math.min(this.top(row), Math.ceil(this.items.length / 4) - 2));
-      const cw = this.app.model.id === '991cw';
-      return `<div class="ic">${this.items.slice(top * 4, top * 4 + 8).map((_, j) => ((i) => `<span class="${i === this.i ? 'on' : ''}" data-i="${i}">${this.o.icons![i]}${cw ? '' : `<b>${code(i)}</b>`}</span>`)(top * 4 + j)).join('')}</div><div class="cp">${cw ? '' : code(this.i) + ':'}${this.items[this.i][0]}</div>`;
+      return `<div class="ic">${this.items.slice(top * 4, top * 4 + 8).map((_, j) => ((i) => `<span class="${i === this.i ? 'on' : ''}" data-i="${i}">${this.o.icons![i]}<b>${code(i)}</b></span>`)(top * 4 + j)).join('')}</div><div class="cp">${code(this.i)}:${this.items[this.i][0]}</div>`;
     }
     const col = this.o.cols ?? 1, head = this.title ? `<div class="mt">${this.title}</div>` : '';
     if (this.o.tiny) return `${head}<div class="pm tiny" style="--c:${col}">${this.items.map(([l], i) => `<span data-i="${i}">${CODES[i].replace('X', 'x')}:${l}</span>`).join('')}</div>`;
@@ -567,7 +688,7 @@ export class MenuScreen implements Screen {
     it[1]();
   }
   act(a: string, key?: Key): boolean | void {
-    const n = this.items.length, col = this.o.icons ? 4 : this.o.cols ?? 1;
+    const n = this.items.length, col = this.o.icons ? (this.list ? 3 : 4) : this.o.cols ?? 1;
     if (a.startsWith('tap:')) return this.pick(+a.slice(4)), true;
     if (a === 'ac' || a === 'back') {
       this.app.pop();
@@ -581,11 +702,11 @@ export class MenuScreen implements Screen {
       const go = (i: number) => ((this.i = Math.max(0, Math.min(n - 1, i))), true);
       switch (a) {
         case 'up': return this.i - col >= 0 ? go(this.i - col) : this.list ? go(n - 1) : true;
-        case 'down': return this.i + col < n ? go(this.i + col) : this.list ? go(0) : go(n - 1);
+        case 'down': return this.i + col < n ? go(this.i + col) : this.list && Math.floor(this.i / col) === Math.floor((n - 1) / col) ? go(0) : go(n - 1);
         case 'left': return this.list && col === 1 ? (this.ind && this.app.pop(), true) : go(this.i - 1);
         case 'right': return this.list && col === 1 ? (this.items[this.i][2] && this.pick(this.i), true) : go(this.i + 1);
-        case 'pgup': return go(this.i - 4);
-        case 'pgdn': return go(this.i + 4);
+        case 'pgup': return go(this.i - (this.o.icons ? 2 * col : 4));
+        case 'pgdn': return go(this.i + (this.o.icons ? 2 * col : 4));
         case 'eq': this.pick(this.i); return true;
       }
       return true;
@@ -598,7 +719,7 @@ export class MenuScreen implements Screen {
     }
     const [s, c, k, all] = this.page(), start = (q: number) => this.sizes.slice(0, q).reduce((x, y) => x + y, 0);
     if (digit) return +digit[1] <= c && this.pick(s + +digit[1] - 1), true;
-    if (a === 'down' || (this.flat && (a === 'right' || a === 'menu')) || a === 'pgdn') this.i = start((k + 1) % all);
+    if (a === 'down' || (this.flat && (a === 'right' || a === 'menu' || key?.base === 'logic')) || a === 'pgdn') this.i = start((k + 1) % all);
     else if (a === 'up' || (this.flat && a === 'left') || a === 'pgup') this.i = start((k + all - 1) % all);
     else if (a === 'left' && this.ind === '◀') this.app.pop();
     return true;
@@ -611,7 +732,7 @@ export class DigitsScreen implements Screen {
   s = '';
   over = true;
   bare: boolean;
-  constructor(private app: App, private title: string, private n: number, private done: (v: number) => void, private range?: [number, number], private cancel?: () => void) {
+  constructor(private app: App, private title: string, private n: number, private done: (v: number) => void, private range?: [number, number], private cancel?: () => void, private stay = false) {
     this.bare = app.hi;
   }
   get ind(): string {
@@ -619,8 +740,9 @@ export class DigitsScreen implements Screen {
   }
   html() {
     const r = this.range;
-    if (r && this.app.hi) return `<div>${this.title}</div><div class="bt">Select ${r[0]}~${r[1]}</div>`;
-    return `<div class="tx">${this.title}${r ? `${/\?$/.test(this.title) ? '' : ` ${r[0]}~${r[1]}?`}` : ''}</div>${this.n > 1 ? `<div class="an">[${(this.s + '__').slice(0, this.n).replace(/_/g, '&nbsp;')}]</div>` : ''}`;
+    if (r && this.app.model.id === '991cw') return at(3, 10, this.title) + at(3, 58, `Select ${r[0]}~${r[1]}`);
+    if (r && this.app.hi) return `<div>${this.title.replace('<br>U', `<br>${'&nbsp;'.repeat(5)}U`).replace('<br>C', `<br>${'&nbsp;'.repeat(5)}C`)}</div><div class="bt">Select ${r[0]}~${r[1]}</div>`;
+    return `<div class="tx">${this.title}${r ? `${/\?$/.test(this.title) ? '' : ` ${r[0]}~${r[1]}?`}` : ''}</div>${this.n > 1 ? `<div class="an dg">[${(this.s + '__').slice(0, this.n)}]</div>` : ''}`;
   }
   act(a: string) {
     if (a === 'ac' || a === 'back' || (a === 'left' && this.app.hi)) this.app.pop(), this.cancel?.();
@@ -628,21 +750,27 @@ export class DigitsScreen implements Screen {
       this.s += a[2];
       const r = this.range;
       if (r && this.n === 1 && (+this.s < r[0] || +this.s > r[1])) this.s = '';
-      else if (this.s.length === this.n) this.app.closeMenus(), this.done(+this.s);
+      else if (this.s.length === this.n) this.stay ? this.app.pop() : this.app.closeMenus(), this.done(+this.s);
     }
     return true;
   }
 }
 
-export interface Page { label: string; v?: C; html?: string; extra?: [label: string, value: string] }
+export interface Page { label: string; v?: C; html?: string; extra?: [label: string, value: string]; head?: string; all?: string }
 /** Results stepped through with = and the arrows. */
 export class PagesScreen implements Screen {
   i = 0;
   view: View;
   shiftE: number | undefined;
   imag = false;
-  constructor(private app: App, private pages: Page[], private o: { head?: string; again?: () => void } = {}) {
+  engs = false;
+  want?: 'polar' | 'rect';
+  /** `close` is where AC and = after the last page lead, `back` where back does */
+  constructor(private app: App, private pages: Page[], private o: { head?: string; again?: () => void; close?: () => void; back?: () => void; roots?: boolean } = {}) {
     this.view = this.first;
+  }
+  get cls() {
+    return this.pages[this.i].all ? 'dot' : '';
   }
   private get first(): View {
     return isMath(this.app.set) ? 'std' : 'dec';
@@ -657,16 +785,28 @@ export class PagesScreen implements Screen {
   }
   html() {
     const p = this.pages[this.i], ms = this.app.model.id === '100ms', hi = this.app.hi;
+    if (p.all) return p.all;
     let v = p.html ?? '';
-    if (p.v) v = ms && p.v.im.v ? `${fmtR(this.imag ? p.v.im : p.v.re, this.app.set, 'dec', this.shiftE)}${this.imag ? '<small>i</small>' : ''}` : fmtC(p.v, this.app.set, this.view, undefined, this.shiftE);
+    if (p.v) v = ms && p.v.im.v ? `${fmtR(this.imag ? p.v.im : p.v.re, this.app.set, 'dec', this.shiftE)}${this.imag ? '<small>i</small>' : ''}` : fmtC(p.v, this.app.set, this.view, this.want, this.shiftE) + (this.engs ? MARKS : '');
+    const top = p.head ?? this.o.head;
     if (p.extra) {
       if (ms) return `<div class="ex">${p.label}</div><div class="an">${v}</div>`;
+      if (this.app.model.id === '991cw') return `<div class="ex">${top ?? ''}</div>` + at(3, 42, p.label) + end(196, 42, v) + at(3, 58, p.extra[0]) + end(196, 58, p.extra[1]);
       return `<div class="ex">${this.o.head ?? ''}</div><div class="ln bt"><span>${p.label}</span><span>${v}</span></div><div class="ln"><span>${p.extra[0]}</span><span>${p.extra[1]}</span></div>`;
     }
-    return `${hi && this.o.head ? `<div class="ex">${this.o.head}</div>` : ''}<div class="ex">${p.label}</div><div class="an">${v}</div>`;
+    return `${hi && top ? `<div class="ex">${top}</div>` : ''}<div class="ex">${p.label}</div><div class="an">${v}</div>`;
   }
   act(a: string) {
-    const to = (i: number) => ((this.i = i), (this.view = this.first), (this.shiftE = undefined), (this.imag = false));
+    const to = (i: number) => ((this.i = i), (this.view = this.first), (this.shiftE = undefined), (this.imag = this.engs = false), (this.want = undefined));
+    if (this.app.model.id === '991cw') {
+      if (this.engs && (a === 'left' || a === 'right')) return (this.shiftE! += a === 'right' ? -1 : 1), true;
+      if (this.engs && /^(ac|back|eq)$/.test(a)) return (this.engs = false), true;
+      if (a.startsWith('f:')) return convert(this, this.app, a.slice(2)), true;
+      if (a === 'back' && this.i) return to(this.i - 1), true;
+      if (a === 'back' && this.o.back) return this.o.back(), true;
+      if ((a === 'ac' || (a === 'eq' && this.i === this.pages.length - 1)) && this.o.close) return this.o.close(), true;
+    }
+    if (this.app.wide && (a === 'left' || a === 'right')) return (this.app.pan += a === 'right' ? 1 : -1), true;
     if (a === 'eq' || a === 'down') {
       if (this.i < this.pages.length - 1) to(this.i + 1);
       else if (a === 'eq') this.app.pop(), this.o.again?.();
@@ -690,9 +830,16 @@ export class ListScreen implements Screen {
     return this.app.hi ? 6 : 4;
   }
   get ind() {
-    return arrows(this.at > 0, this.at + this.room < this.lines.length);
+    return this.app.hi ? '◀' : arrows(this.at > 0, this.at + this.room < this.lines.length);
+  }
+  get cls() {
+    return this.app.hi ? 'dot' : '';
+  }
+  get bare() {
+    return this.app.hi;
   }
   html() {
+    if (this.app.hi) return `<div class="shf" style="--dx:-1">${drawList(this.lines, this.at)}</div>`;
     return `<div class="ls6">${this.lines.slice(this.at, this.at + this.room).map(([l, v]) => `<span><b>${l}</b><b>=${v}</b></span>`).join('')}</div>`;
   }
   act(a: string) {
@@ -721,6 +868,11 @@ export class TextScreen implements Screen {
 }
 
 export interface GridOpts {
+  /** how the ClassWiz draws it */
+  kind?: 'table' | 'mat' | 'eq' | 'ratio' | 'sheet';
+  /** column widths in dots, and what stands to the right of the table (CW) */
+  widths?: number[];
+  side?: string;
   head: string[];
   rows: () => number;
   max?: number;
@@ -729,7 +881,8 @@ export interface GridOpts {
   full?: (r: number, c: number) => string;
   put?: (r: number, c: number, v: C, row: Row) => void;
   putRow?: (r: number, c: number, row: Row) => boolean;
-  label?: (r: number) => string;
+  /** null: no numbers in front of the rows (CW) */
+  label?: ((r: number) => string) | null;
   next?: 'right' | 'down';
   done?: () => void;
   exit?: () => void;
@@ -739,12 +892,14 @@ export interface GridOpts {
   title?: string;
   /** what follows each cell, for equations written out as 2x + 3y = 5 */
   after?: (r: number, c: number) => string;
-  /** width of a column on the ClassWiz, in hundredths */
-  wide?: number;
   /** other keys this table answers to */
   key?: (a: string, r: number, c: number) => boolean;
+  /** what STO and a letter do here, when it is not the value of a cell */
+  store?: (name: string) => void;
   /** AC clears instead of leaving */
   clear?: () => void;
+  /** the CW shows here whether complex roots are on */
+  roots?: boolean;
   /** the value the memory keys take */
   value?: (r: number, c: number) => C | undefined;
   left?: boolean;
@@ -755,29 +910,29 @@ export class GridScreen implements Screen {
   c = 0;
   ed: Editor | null = null;
   err: CalcError | null = null;
-  cls = 'tb';
+  get cls() {
+    return this.err ? '' : 'tb';
+  }
+  /** first row and column on the display of the CW */
+  top = 0;
+  side = 0;
   constructor(protected app: App, public o: GridOpts) {}
   html() {
     if (this.err) return errHtml(this.app, this.err.kind);
-    const o = this.o, hi = this.app.hi, n = Math.min(o.rows() + (o.max && o.rows() < o.max ? 1 : 0), o.max ?? 999);
+    if (this.app.hi) return drawGrid(this, this.ed ? this.ed.html() : this.r < this.o.rows() ? (this.o.full ?? this.o.get)(this.r, this.c) : '', !!this.ed);
+    if (this.app.model.id === '991es') return drawEs(this, this.ed ? this.ed.html() : this.r < this.o.rows() ? (this.o.full ?? this.o.get)(this.r, this.c) : '', !!this.ed);
+    const o = this.o, n = Math.min(o.rows() + (o.max && o.rows() < o.max ? 1 : 0), o.max ?? 999);
     const line = this.ed ? this.ed.html() : this.r < o.rows() ? (o.full ?? o.get)(this.r, this.c) : '';
     const foot = `<div class="gl${this.ed || o.left ? ' l' : ''}">${line}</div>`;
     const cell = (r: number, c: number, tag: string) => {
       const on = r === this.r && c === this.c;
       return `<${tag} class="${on ? 'on' : ''}"${on ? ' data-cur' : ''} data-i="${r}.${c}">${r < o.rows() ? o.get(r, c) : ''}</${tag}>`;
     };
-    if (o.after && hi) {
-      const per = o.rows() > 1 ? o.head.length : 3;
-      let t = '';
-      for (let r = 0; r < o.rows(); r++) t += `<div class="er2" style="--n:${per}">${o.head.map((_, c) => `<span>${cell(r, c, 'b')}<i>${o.after!(r, c)}</i></span>`).join('')}</div>`;
-      return `${o.title ? `<div class="gt">${o.title}</div>` : ''}<div class="gw eq${o.rows() > 1 ? ' many' : ''}">${t}</div>${foot}`;
-    }
-    const heads = o.head.some(Boolean), show = this.app.model.id === '991es' ? 3 : 4;
+    const heads = o.head.some(Boolean), show = 4;
     const from = n <= show ? 0 : (this.first = Math.max(0, Math.min(n - show, this.r < this.first ? this.r : this.r >= this.first + show ? this.r - show + 1 : this.first)));
     let t = heads ? `<tr><th></th>${o.head.map((h) => `<th>${h}</th>`).join('')}</tr>` : '';
     for (let r = from; r < Math.min(n, from + show); r++) t += `<tr>${heads ? `<th>${o.label ? o.label(r) : r + 1}</th>` : ''}${o.head.map((_, c) => cell(r, c, 'td')).join('')}</tr>`;
-    const w = o.wide ?? (o.head.length > 3 ? 17.8 : 24.2);
-    return `${o.title ? `<div class="gt">${o.title}</div>` : ''}<div class="gw"><table${hi ? ` style="width:calc(${(heads ? 8.4 : 0) + w * o.head.length}*var(--u))"` : ''}>${t}</table></div>${foot}`;
+    return `${o.title ? `<div class="gt">${o.title}</div>` : ''}<div class="gw"><table>${t}</table></div>${foot}`;
   }
   private first = 0;
   go(dr: number, dc: number) {
@@ -786,6 +941,12 @@ export class GridScreen implements Screen {
     if (this.c >= o.head.length) this.r + 1 < n ? ((this.c = 0), this.r++) : (this.c = o.head.length - 1);
     if (this.c < 0) this.r > 0 ? ((this.c = o.head.length - 1), this.r--) : (this.c = 0);
     this.r = Math.max(0, Math.min(n - 1, this.r + dr));
+  }
+  /** Up and down go round in the tables of the ClassWiz. */
+  private step(d: number) {
+    const o = this.o, n = o.max ? Math.min(o.max, o.rows() + 1) : o.rows();
+    if ((this.app.hi || this.app.model.id === '991es') && o.kind === 'table' && n && this.r === (d < 0 ? 0 : n - 1)) this.r = d < 0 ? n - 1 : 0;
+    else this.go(d, 0);
   }
   commit(): boolean {
     if (!this.ed) return true;
@@ -807,7 +968,7 @@ export class GridScreen implements Screen {
   act(a: string): boolean | void {
     if (this.err) {
       this.err = null;
-      if (a === 'ac') this.ed = null;
+      if (a === 'ac' && this.app.model.id !== '991cw') this.ed = null;
       return true;
     }
     if (a.startsWith('tap:')) {
@@ -829,7 +990,7 @@ export class GridScreen implements Screen {
       case 'back': return this.exit(), true;
       case 'up': case 'down':
         if (this.ed && this.ed.vertical(a)) return true;
-        if (this.commit()) this.go(a === 'up' ? -1 : 1, 0);
+        if (this.commit()) this.step(a === 'up' ? -1 : 1);
         return true;
       case 'pgup': case 'pgdn': this.go(a === 'pgup' ? -4 : 4, 0); return true;
       case 'left': this.go(0, -1); return true;
@@ -840,7 +1001,7 @@ export class GridScreen implements Screen {
     if (/^[it]:|^dms|^eng$/.test(a) && (this.o.put || this.o.putRow)) {
       if (a === 'eng') a = this.app.mode === 'cmplx' ? 'i:i' : '';
       if (!a) return true;
-      this.ed = new Editor(isMath(this.app.set) && this.app.model.id === '991es');
+      this.ed = new Editor(false);
       return editKey(this.ed, a, this.app);
     }
   }
@@ -849,17 +1010,25 @@ export class GridScreen implements Screen {
   }
 }
 
+const CW_BASE = { 10: 'Decimal', 16: 'Hexadecimal', 2: 'Binary', 8: 'Octal' };
 export class BaseScreen implements Screen {
   ed = new Editor(false);
   base: Base = 10;
   res: number | null = null;
   err: CalcError | null = null;
   constructor(private app: App) {}
+  get cls() {
+    return this.app.model.id === '991ex' && !this.err ? 'dot' : '';
+  }
+  get ind() {
+    return this.app.model.id === '991cw' && this.res !== null ? '▲' : '';
+  }
   /** how many binary digits a number has on this model */
   private bits = (b: Base): number => (b === 2 ? (this.app.hi ? 32 : this.app.model.id === '991es' ? 16 : 10) : b === 8 && this.app.model.id === '100ms' ? 30 : 32);
   html() {
     if (this.err) return errHtml(this.app, this.err.kind);
     const m = this.app.model.id, ms = m === '100ms', tag = { 10: 'Dec', 16: 'Hex', 2: 'Bin', 8: 'Oct' }[this.base];
+    if (m === '991cw' && this.res === null && this.ed.empty) return `<div class="ex">[${CW_BASE[this.base]}]</div><div class="ex">${this.ed.html()}</div><div class="an two">Press [FORMAT]<br>to change format.</div>`;
     const line = this.ed.html(this.res === null).replace(/b:([dhbo])/g, '$1');
     let v: string;
     try {
@@ -869,10 +1038,12 @@ export class BaseScreen implements Screen {
     }
     if (ms) return `<div class="ex">${line}</div><div class="an bs">${v}<sub>${{ 10: 'd', 16: 'H', 2: 'b', 8: 'o' }[this.base]}</sub></div>`;
     if (m === '991es') return `<div class="ex">${line}</div><div class="an bs"><span class="lb">${tag}</span>${v.replace(/ /g, '')}</div>`;
-    return `<div>[${tag}]</div><div class="ex">${line}</div><div class="an${this.base === 2 ? ' bin' : ''}">${v}</div>`;
+    const cw = m === '991cw', rows = this.base === 2 && this.res !== null ? [v.slice(0, 19), v.slice(20)].map((r) => r.replace(/ /g, '<i class="g4"></i>')) : [v];
+    return (cw ? `<div class="ex">[${CW_BASE[this.base]}]</div><div class="ex">${line}</div>` : at(3, 9, `[${tag}]`) + at(3, 23, line, 'long')) + rows.map((r, k) => end(cw ? 196 : 194, 37 + 14 * k, r)).join('');
   }
   act(a: string, key?: Key): boolean | void {
-    if (this.err) return (this.err = null), a === 'ac' && this.ed.set([]), true;
+    if (this.err) return (this.err = null), a === 'ac' && this.app.model.id !== '991cw' && this.ed.set([]), true;
+    if (a === 'format') return (this.base = { 10: 16, 16: 2, 2: 8, 8: 10 }[this.base] as Base), true;
     if (a.startsWith('base:')) return (this.base = +a.slice(5) as Base), true;
     if (key?.base) {
       if (/^b\d/.test(key.base) && !this.app.wasShift) return (this.base = +key.base.slice(1) as Base), this.res === null && !this.ed.empty && this.eval(), true;
@@ -888,7 +1059,7 @@ export class BaseScreen implements Screen {
       if (!/^i:|^del|^undo/.test(a)) return;
       this.res = null;
     }
-    if (a.startsWith('i:') && !/^i:([0-9A-FMXY]|\+|−|×|÷|\(|\)|Ans|and|or|xor|xnor|Not\(|Neg\(|b:[dhbo])$/.test(a)) return true;
+    if (a.startsWith('i:') && !/^i:([0-9A-FMXY]|\+|−|×|÷|\(|\)|Ans|and|or|xor|xnor|Not[( ]|Neg[( ]|b:[dhbo])$/.test(a)) return true;
     return editKey(this.ed, a, this.app);
   }
   private eval() {

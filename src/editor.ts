@@ -1,15 +1,21 @@
 // The input line: tokens and templates with a cursor that can sit inside any box.
 import { SLOTS, type Item, type Row, type Tpl, type TplKind } from './eval';
 import { CONSTS, CONVS } from './data';
-import { rt } from './format';
+import { look, rt } from './format';
+export { look };
 
-/** The older machines print X in capitals, and the 100MS has its own letters for statistics. */
-export const look = { ms: false, caps: false };
 const MS_STAT: Record<string, string> = { σx: 'xσn', sx: 'xσn-1', σy: 'yσn', sy: 'yσn-1', a: 'A', b: 'B', c: 'C' };
 /** The power −1; the 100MS has one sign for it, in one box of dots. */
-const inv = () => (look.ms ? '<sup class="iv">−1</sup>' : '<sup>−1</sup>');
+const inv = () => (look.ms ? '<sup class="iv">−1</sup>' : look.caps ? '<sup>ᵢ</sup>' : '<sup>−1</sup>');
 /** What a token looks like on the display. */
 export function tokenHtml(t: string): string {
+  if (look.cw) {
+    if (t === 'k:c0') return 'c';
+    if (t === 'ʳ') return 'r';
+    if (t === '(−)') return '‐';
+    if (/^s:[^x̂ŷx̄ȳ]*$/.test(t) || /^s:(Σ|σ|s|min|max)/.test(t)) return t.slice(2);
+  }
+  if (t === 'det(' && !look.ms && !look.caps) return 'Det(';
   if (t.startsWith('k:')) return `<b class="k">${CONSTS.find((c) => c.id === t.slice(2))?.html ?? '?'}</b>`;
   if (t.startsWith('cv:')) {
     const c = CONVS[Number(t.slice(3))];
@@ -18,9 +24,13 @@ export function tokenHtml(t: string): string {
   if (t.startsWith('u:')) return `<b class="k">${t.slice(2)}</b>`;
   if (t.startsWith('s:')) {
     const n = t.slice(2);
-    return `<span class="st">${(look.ms && MS_STAT[n]) || (look.caps && /^[abc]$/.test(n) && n.toUpperCase()) || (STAT_HTML[n] ?? n)}</span>`;
+    if (look.caps && !look.ms) {
+      const own = { 'x̂': '\ue001', 'ŷ': '\ue002', 'x̄': '\ue003', 'ȳ': '\ue004', 'x̂1': '\ue001<sub>1</sub>', 'x̂2': '\ue001<sub>2</sub>' }[n];
+      return own ?? (/^[abc]$/.test(n) ? n.toUpperCase() : (STAT_HTML[n] ?? n).replace(/[²³⁴]/g, (d) => `<sup>${'²³⁴'.indexOf(d) + 2}</sup>`));
+    }
+    return `<span class="st">${(look.ms && (look.old ? MS_STAT[n] : /^[abc]$/.test(n) ? n.toUpperCase() : /^[σs][xy]$/.test(n) ? n : '')) || (STAT_HTML[n] ?? n)}</span>`;
   }
-  if (t === '×₁₀') return look.ms ? '<span class="ee">E</span>' : '<span class="x10">×10</span>';
+  if (t === '×₁₀') return look.caps && !look.ms ? '×⏨' : look.ms ? '<span class="ee">E</span>' : '<span class="x10">×10</span>';
   if (t === 'nPr') return '<b>P</b>';
   if (t === 'nCr') return '<b>C</b>';
   if (t === '²' || t === '³') return `<sup>${t === '²' ? 2 : 3}</sup>`;
@@ -31,6 +41,7 @@ export function tokenHtml(t: string): string {
   if (/^(X|x|Y|Z|i|e|π)$/.test(t)) return t === 'π' ? 'π' : `<i class="v">${t === 'X' ? 'x' : t === 'Y' ? 'y' : t === 'Z' ? 'z' : t}</i>`;
   if (/^[A-FM]$/.test(t)) return `<span class="v">${t}</span>`;
   if (t === 'ˣ√') return '<sup>x</sup>√';
+  if (t === 'ˣ√(') return look.cw ? '<b class="xr">x</b>√(' : '<sup>x</sup>√(';
   if (t === '(−)') return '−';
   return t.length > 1 && t.endsWith(' ') ? `${t.trim().replace('⁻¹', inv())}<i class="sp"></i>` : t;
 }
@@ -68,7 +79,7 @@ function tplHtml(k: TplKind, s: string[]): string {
     case 'pow': return `<sup class="pw">${s[0]}</sup>`;
     case 'logb': return `log<sub class="lb">${s[0]}</sub>(${s[1]})`;
     case 'abs': return `<span class="ab">${s[0]}</span>`;
-    case 'int': return `<span class="lim it"><span>${s[2]}</span><span class="big ig">${look.caps ? '⌠' : '∫'}</span><span>${s[1]}</span></span>${s[0]}<i class="v">dx</i>`;
+    case 'int': return `<span class="lim it"><span>${s[2]}</span><span class="big ig">${look.caps ? '⌠' : '∫'}</span><span>${s[1]}</span></span>${s[0]}${look.cw ? 'd<i class="v">x</i>' : '<i class="v">dx</i>'}`;
     case 'diff': return `<span class="fr sm"><span>d</span><span>d<i class="v">x</i></span></span>(${s[0]})<span class="at">${tokenHtml('X')}=${s[1]}</span>`;
     default: return `<span class="lim"><span>${s[2]}</span><span class="big">${k === 'sum' ? 'Σ' : 'Π'}</span><span>${tokenHtml('X')}=${s[1]}</span></span>(${s[0]})`;
   }
@@ -76,7 +87,7 @@ function tplHtml(k: TplKind, s: string[]): string {
 
 /** Which box lies above or below another in each template. */
 const VERT: Partial<Record<TplKind, [upper: number, lower: number][]>> = {
-  frac: [[0, 1]], mixed: [[1, 2]], int: [[2, 0], [0, 1]], sum: [[2, 0], [0, 1]], prod: [[2, 0], [0, 1]], diff: [[0, 1]], root: [[0, 1]], logb: [[1, 0]],
+  frac: [[0, 1]], mixed: [[1, 2]], int: [[2, 1], [0, 1], [2, 0]], sum: [[2, 1], [0, 1], [2, 0]], prod: [[2, 1], [0, 1], [2, 0]], diff: [[0, 1]], root: [[0, 1]], logb: [[1, 0]],
 };
 const clone = (r: Row): Row => r.map((x) => (typeof x === 'string' ? x : { k: x.k, s: x.s.map(clone) }));
 const isDigit = (x: Item | undefined) => typeof x === 'string' && /^[\d.]$/.test(x);
@@ -89,6 +100,10 @@ export class Editor {
   math = true;
   wrap = false;
   over = false;
+  /** the 100MS writes over what is there until INS is pressed; the others the other way round */
+  private get typesOver() {
+    return !this.math && this.over !== look.ms;
+  }
   private undoStack: { row: Row; c: Caret }[] = [];
 
   constructor(math = true, row: Row = []) {
@@ -98,6 +113,7 @@ export class Editor {
   set(row: Row, atEnd = true) {
     this.row = clone(row);
     this.c = { path: [], pos: atEnd ? row.length : 0 };
+    if (look.ms) this.over = false;
   }
   get empty() {
     return !this.row.length;
@@ -121,7 +137,7 @@ export class Editor {
   insert(...items: Item[]) {
     this.mark();
     const r = this.at();
-    r.splice(this.c.pos, this.over && !this.math ? items.length : 0, ...items);
+    r.splice(this.c.pos, this.typesOver ? items.length : 0, ...items);
     this.c.pos += items.length;
   }
   /** Start of the operand just left of the cursor, for the fraction and power keys. */
@@ -185,6 +201,7 @@ export class Editor {
     if (!this.c.path.length) return false;
     const path = this.c.path.slice(), [i, s] = path.pop()!;
     const t = this.at(path)[i] as Tpl;
+    if (look.cw && t.k === 'frac') return (this.c = { path, pos: i + 1 }), true;
     this.c = s + 1 < t.s.length ? { path: [...path, [i, s + 1]], pos: 0 } : { path, pos: i + 1 };
     return true;
   }
@@ -201,8 +218,15 @@ export class Editor {
     if (!this.c.path.length) return false;
     const path = this.c.path.slice(), [i, s] = path.pop()!;
     const t = this.at(path)[i] as Tpl;
+    if (look.cw && t.k === 'frac') return (this.c = { path, pos: i }), true;
     this.c = s > 0 ? { path: [...path, [i, s - 1]], pos: t.s[s - 1].length } : { path, pos: i };
     return true;
+  }
+  /** Leaves the template the cursor is in, forwards or backwards. */
+  out(on: boolean) {
+    const path = this.c.path.slice(), last = path.pop();
+    if (last) this.c = { path, pos: last[0] + (on ? 1 : 0) };
+    else on ? this.end() : this.home();
   }
   vertical(dir: 'up' | 'down'): boolean {
     for (let d = this.c.path.length - 1; d >= 0; d--) {
@@ -225,6 +249,8 @@ export class Editor {
   }
   del() {
     const r = this.at();
+    // the 100MS takes away what the cursor stands under
+    if (look.ms && r[this.c.pos] !== undefined) return this.mark(), void r.splice(this.c.pos, 1);
     if (this.c.pos > 0) {
       const x = r[this.c.pos - 1];
       if (typeof x !== 'string' && x.s.some((s) => s.length)) return void this.left();
@@ -244,6 +270,7 @@ export class Editor {
     this.c = { path, pos: i + t.s.slice(0, s).reduce((n, q) => n + q.length, 0) };
   }
   html(cursor = true): string {
-    return rowHtml(this.row, cursor ? this.c : undefined);
+    const h = rowHtml(this.row, cursor ? this.c : undefined);
+    return this.wrap || this.over ? h.replace('class="cur"', `class="cur ${look.ms ? 'in' : this.over ? 'ow' : 'wr'}"`) : h;
   }
 }

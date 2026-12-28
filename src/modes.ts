@@ -1,4 +1,5 @@
 // Mode flows and menus, on top of the generic screens.
+import { CW_ICONS } from './cwmenu';
 import { EX_ICONS } from './exmenu';
 import { add, asRat, neg, CalcError, cx, div, mul, num, rat, real, ZERO, type C, type R } from './num';
 import { evaluate, mat, parse, run, type Env, type M, type Node, type Row } from './eval';
@@ -9,11 +10,15 @@ import {
   binomPd, cumulative, estimate, invNorm, normCd, normPd, poisPd, solveIneq, solveLinear, solvePoly, statistics, turning, type Ineq, type Reg, type StatRow,
 } from './tools';
 import { AskScreen, CalcScreen, DigitsScreen, errHtml, GridScreen, ListScreen, MenuScreen, PagesScreen, TextScreen, BaseScreen, type Field, type MenuItem } from './screens';
+import * as cwApps from './cw';
+import { at, drawGrid, end, tight } from './cwdraw';
 import type { App, Mode } from './app';
 
 const X = '<i class="v">x</i>', Y = '<i class="v">y</i>';
 const menu = (app: App, title: string, items: MenuItem[], o: ConstructorParameters<typeof MenuScreen>[3] = {}) => app.push(new MenuScreen(app, title, items, o));
-const short = (r: R | undefined, app: App) => (r ? fmtR(r, app.set) : '0');
+const short = (r: R | undefined, app: App) => (r ? fmtR(r, flat(app)) : '0');
+/** The one line under a table of the ES PLUS has no room for a fraction built up. */
+const flat = (app: App): Setup => (app.model.id === '991es' ? { ...app.set, io: 'line' } : app.set);
 const isCW = (app: App) => app.model.id === '991cw';
 const isEX = (app: App) => app.model.id === '991ex' || isCW(app);
 
@@ -22,21 +27,6 @@ const MODE_NAMES: Record<Mode, string> = {
   comp: 'Calculate', cmplx: 'Complex', base: 'Base-N', mat: 'Matrix', vct: 'Vector', stat: 'Statistics', dist: 'Distribution', sheet: 'Spreadsheet',
   table: 'Table', eqn: 'Equation/Func', ineq: 'Inequality', ratio: 'Ratio', box: 'Math Box',
 };
-const g = (d: string, solid = '') => `<svg class="mi" viewBox="0 0 32 24"><path d="${d}"/>${solid && `<path class="so" d="${solid}"/>`}</svg>`;
-const box4 = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h-${w}z`;
-const MODE_ICONS: Record<Mode, string> = {
-  comp: g('M6 7h7M9.500 3.500v7M19 7h7M7 15l5 5M12 15l-5 5M19 17.500h7M22.500 14.300v.1M22.500 20.600v.1'),
-  cmplx: '<i class="v" style="font-size:1.9em">i</i>',
-  base: '<i class="mi">2&nbsp;8<br>10&nbsp;16</i>',
-  mat: g('M9 3H5v18h4M23 3h4v18h-4', [11, 18].flatMap((x) => [6, 14].map((y) => box4(x, y, 4, 4))).join('')),
-  vct: g('M6 20 24 5M24 5l-8 1M24 5l-2.500 7.500'),
-  stat: g('M4 21h25', box4(7, 13, 4, 8) + box4(14, 5, 4, 16) + box4(21, 9, 4, 12)),
-  dist: g('M3 21h26M4 20c7 0 7-15 12-15s5 15 12 15M16 5v16'),
-  sheet: g('M4 4h24v16H4zM4 9.300h24M4 14.600h24M10 4v16M19 4v16'),
-  table: g('M6 3v18M16 3v18M26 3v18M3 8h26'),
-  eqn: '<i class="mi"><i class="v">x</i><i class="v">y</i>=0</i>', ineq: '<i class="mi"><i class="v">x</i><i class="v">y</i>&gt;0</i>', ratio: g('M4 7h8v10H4zM20 7h8v10h-8z', box4(15, 8, 2, 2) + box4(15, 14, 2, 2)),
-  box: g('M7 3h18v18H7z', box4(10.5, 6.5, 3, 3) + box4(18.5, 6.5, 3, 3) + box4(14.5, 10.5, 3, 3) + box4(10.5, 14.5, 3, 3) + box4(18.5, 14.5, 3, 3)),
-};
 const EX_MODES: Mode[] = ['comp', 'cmplx', 'base', 'mat', 'vct', 'stat', 'dist', 'sheet', 'table', 'eqn', 'ineq', 'ratio'];
 const CW_MODES: Mode[] = ['comp', 'stat', 'dist', 'sheet', 'table', 'eqn', 'ineq', 'cmplx', 'base', 'mat', 'vct', 'ratio', 'box'];
 
@@ -44,7 +34,7 @@ export function modeMenu(app: App) {
   const go = (m: Mode) => () => startMode(app, m);
   if (isEX(app)) {
     const list = isCW(app) ? CW_MODES : EX_MODES;
-    return menu(app, '', list.map((m): MenuItem => [isCW(app) && m === 'eqn' ? 'Equation' : MODE_NAMES[m], go(m)]), { icons: isCW(app) ? list.map((m) => MODE_ICONS[m]) : EX_ICONS });
+    return menu(app, '', list.map((m): MenuItem => [isCW(app) && m === 'eqn' ? 'Equation' : MODE_NAMES[m], go(m)]), { icons: isCW(app) ? CW_ICONS : EX_ICONS });
   }
   if (app.model.id === '991es')
     return menu(app, '', [['COMP', go('comp')], ['CMPLX', go('cmplx')], ['STAT', go('stat')], ['BASE-N', go('base')], ['EQN', go('eqn')], ['MATRIX', go('mat')], ['TABLE', go('table')], ['VECTOR', go('vct')]], { cols: 2 });
@@ -52,8 +42,8 @@ export function modeMenu(app: App) {
   menu(app, '', [
     ['COMP', go('comp')], ['CMPLX', go('cmplx')], ['SD', () => startStat(app, '1var')], ['REG', () => regMenuMs(app)], ['BASE', go('base')],
     ['EQN', go('eqn')], ['Deg', angle('deg')], ['Rad', angle('rad')], ['Gra', angle('gra')],
-    ['Fix', () => fix(app)], ['Sci', () => sci(app)], ['Norm', () => normM(app)], ['Disp', () => dispMs(app)],
-  ], { pages: [2, 3, 1, 3, 3, 1] });
+    ['Fix', () => fix(app)], ['Sci', () => sci(app)], ['Norm', () => normM(app)], ['Disp', () => dispMs(app)], ['◀CONT▶', () => app.push(new ContrastScreen(app))],
+  ], { pages: [2, 3, 1, 3, 3, 2] });
 }
 function dispMs(app: App) {
   const cplx: MenuItem[] = app.mode === 'cmplx' || app.mode === 'eqn' ? [['a+bi', () => app.setup({ cplx: 'rect' })], ['r∠θ', () => app.setup({ cplx: 'polar' })]] : [];
@@ -68,9 +58,9 @@ const sci = (app: App) => app.push(new DigitsScreen(app, 'Sci', 1, (n) => app.se
 const normM = (app: App) => app.push(new DigitsScreen(app, 'Norm', 1, (n) => app.setup({ fmt: { t: 'norm', n } }), [1, 2]));
 
 export function setupMenu(app: App) {
-  const cw = isCW(app);
+  if (isCW(app)) return cwApps.settings(app);
   const choose = <K extends keyof Setup>(k: K, title: string, opts: [string, Setup[K]][]): (() => void) => () =>
-    menu(app, title, opts.map(([l, v]): MenuItem => [l, () => app.setup({ [k]: v } as Partial<Setup>)]), cw ? { now: opts.findIndex(([, v]) => JSON.stringify(v) === JSON.stringify(app.set[k])) } : {});
+    menu(app, title, opts.map(([l, v]): MenuItem => [l, () => app.setup({ [k]: v } as Partial<Setup>)]), app.model.id === '991es' ? { cols: 2 } : {});
   const onoff = (k: 'eng' | 'freq' | 'roots' | 'sep', title: string) => choose(k, title, [['On', true], ['Off', false]]);
   const contrast = () => app.push(new ContrastScreen(app));
   if (app.model.id === '991es') {
@@ -83,19 +73,12 @@ export function setupMenu(app: App) {
   }
   const io: MenuItem = ['Input/Output', choose('io', '', [['MathI/MathO', 'math'], ['MathI/DecimalO', 'mathDec'], ['LineI/LineO', 'line'], ['LineI/DecimalO', 'lineDec']]), true];
   const angle: MenuItem = ['Angle Unit', choose('angle', '', [['Degree', 'deg'], ['Radian', 'rad'], ['Gradian', 'gra']]), true];
-  const format: MenuItem = ['Number Format', () => menu(app, '', [['Fix', () => fix(app), true], ['Sci', () => sci(app), true], ['Norm', () => normM(app), true]], cw ? { now: ['fix', 'sci', 'norm'].indexOf(app.set.fmt.t) } : {}), true];
-  const eng: MenuItem = ['Engineer Symbol', onoff('eng', cw ? '' : 'Engineer Symbol?'), true];
+  const format: MenuItem = ['Number Format', () => menu(app, '', [['Fix', () => fix(app), true], ['Sci', () => sci(app), true], ['Norm', () => normM(app), true]]), true];
+  const eng: MenuItem = ['Engineer Symbol', onoff('eng', 'Engineer Symbol?'), true];
   const mark: MenuItem = ['Decimal Mark', choose('mark', '', [['Dot', 'dot'], ['Comma', 'comma']]), true];
-  const sep: MenuItem = ['Digit Separator', onoff('sep', cw ? '' : 'Digit Separator?'), true];
+  const sep: MenuItem = ['Digit Separator', onoff('sep', 'Digit Separator?'), true];
   const font: MenuItem = ['MultiLine Font', choose('small', '', [['Normal Font', false], ['Small Font', true]]), true];
   const qr: MenuItem = ['QR Code', choose('qr', '', [['Version 3', 3], ['Version 11', 11]]), true];
-  if (cw) {
-    return menu(app, '', [
-      ['Calc Settings', () => menu(app, '', [io, angle, format, eng, ['Fraction Result', choose('frac', '', [['Mixed Fraction', 'abc'], ['Improp Fraction', 'dc']]), true], ['Complex Result', choose('cplx', '', [['a+bi', 'rect'], ['r∠θ', 'polar']]), true], mark, sep]), true],
-      ['System Settings', () => menu(app, '', [['Contrast', contrast, true], font, qr]), true],
-      ['Reset', () => resetMenu(app), true],
-    ]);
-  }
   menu(app, '', [
     io, angle, format, eng,
     ['Fraction Result', choose('frac', '', [['ab/c', 'abc'], ['d/c', 'dc']]), true], ['Complex', choose('cplx', '', [['a+bi', 'rect'], ['r∠θ', 'polar']]), true],
@@ -105,12 +88,13 @@ export function setupMenu(app: App) {
     font, qr, ['Contrast', contrast, true],
   ]);
 }
-class ContrastScreen extends TextScreen {
+export class ContrastScreen extends TextScreen {
   constructor(private a: App) {
     super(a, '');
   }
   html() {
-    return this.a.hi ? '<div>Contrast</div><div class="tx ce"><br>Light&nbsp;&nbsp;Dark<br>[◀]&nbsp;&nbsp;&nbsp;[▶]</div>' : '<div class="tx ce">CONTRAST<br>LIGHT&nbsp;&nbsp;DARK<br>[◀]&nbsp;&nbsp;&nbsp;[▶]</div>';
+    if (this.a.model.id === '100ms') return '<div class="tx">◀CONT▶</div>';
+    return this.a.hi ? '<div>Contrast</div><div class="tx ce"><br>Light&nbsp;&nbsp;Dark<br>[◀]&nbsp;&nbsp;&nbsp;[▶]</div>' : '<div class="tx">CONTRAST<br><br>LIGHT&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DARK<br>[◀]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[▶]</div>';
   }
   act(k: string) {
     if (k === 'left' || k === 'right') this.a.setup({ contrast: Math.max(1, Math.min(9, this.a.set.contrast + (k === 'left' ? -1 : 1))) });
@@ -140,6 +124,7 @@ export function resetMenu(app: App) {
 }
 
 export function startMode(app: App, m: Mode) {
+  if (isCW(app)) return cwApps.start(app, m);
   if (m === 'stat') return isEX(app) || app.model.id === '991es' ? statTypes(app) : startStat(app, '1var');
   app.enter(m);
   if (m === 'mat' || m === 'vct') return modeCalc(app, m);
@@ -151,7 +136,6 @@ export function startMode(app: App, m: Mode) {
     case 'eqn': return eqnMenu(app);
     case 'ineq': return ineqMenu(app);
     case 'ratio': return ratioMenu(app);
-    case 'box': return boxMenu(app);
     default: return app.root(new CalcScreen(app, m));
   }
 }
@@ -190,13 +174,49 @@ function sizeMenu(app: App, kind: 'Mat' | 'Vct', name: string) {
 }
 export function editMat(app: App, name: string) {
   const m = app.mats[name], kind = name.startsWith('Mat') ? 'Mat' : 'Vct';
-  if (!m) return app.push(new TextScreen(app, 'Undefined'));
+  if (!m) return app.hi ? app.push(new TextScreen(app, errHtml(app, 'Undefined'))) : sizeMenu(app, kind, name);
+  if (app.model.id !== '100ms') return matScreen(app, name, m, kind);
   app.push(new GridScreen(app, {
-    head: Array(m.c).fill(''), title: `${name}=`, rows: () => m.r, label: () => '', wide: 17.8,
+    head: Array(m.c).fill(''), title: `${name}=`, rows: () => m.r, label: () => '',
     get: (r, c) => short(m.a[r * m.c + c], app), value: (r, c) => cx(m.a[r * m.c + c]),
     put: (r, c, v) => ((m.a[r * m.c + c] = real(v)), app.save()),
-    optn: app.hi ? () => menu(app, '', [[`Define ${kind === 'Mat' ? 'Matrix' : 'Vector'}`, () => (app.pop(), defineMenu(app, kind))], [`Edit ${kind === 'Mat' ? 'Matrix' : 'Vector'}`, () => (app.pop(), pickMat(app, kind, (n) => editMat(app, n)))], [`${kind === 'Mat' ? 'Matrix' : 'Vector'} Calc`, () => app.pop()]]) : undefined,
   }));
+}
+/** A matrix of the EX in its brackets; a vector stands upright. MatAns and VctAns can be stored and worked on from here. */
+function matScreen(app: App, name: string, m: M, kind: 'Mat' | 'Vct') {
+  // the ES PLUS writes a vector in one row
+  const ans = name.endsWith('Ans'), word = kind === 'Mat' ? 'Matrix' : 'Vector', up = !!m.vec && app.hi, i = (r: number, c: number) => (up ? r : r * m.c + c);
+  const calc = () => app.stack[0] as CalcScreen;
+  const leave = (clear = false) => {
+    app.pop();
+    if (ans) calc().reset(clear ? [] : calc().ed.copy());
+  };
+  const grid = new GridScreen(app, {
+    kind: 'mat', head: Array(up ? 1 : m.c).fill(''), title: app.hi ? `${name}=` : name.slice(3), rows: () => (up ? m.c : m.r), next: 'right',
+    get: (r, c) => small(app, m.a[i(r, c)].v), full: (r, c) => short(m.a[i(r, c)], app), value: (r, c) => cx(m.a[i(r, c)]),
+    put: ans ? undefined : (r, c, v) => ((m.a[i(r, c)] = real(v)), app.save()),
+    exit: () => leave(true), done: () => ans && leave(),
+    key: (a) => {
+      // the menu of the ES PLUS goes back to the sum with what was chosen
+      if (!app.hi && /^i:(Mat|Vct|det|Trn|•)/.test(a)) return leave(true), calc().act(a), true;
+      if (!ans || !/^(i:(\+|−|×|÷|\^|²|³|⁻¹)|t:pow)$/.test(a)) return false;
+      leave(true);
+      calc().ed.set([name]);
+      calc().act(a);
+      return true;
+    },
+    // STO and the key of a letter copy the matrix
+    store: (l) => {
+      if (!/^[A-D]$/.test(l)) return;
+      app.mats[kind + l] = { ...m, a: [...m.a] };
+      app.save();
+      leave(true);
+      editMat(app, kind + l);
+    },
+    optn: () => !app.hi ? matOptions(app, kind) : menu(app, '', [[`Define ${word}`, () => (leave(true), defineMenu(app, kind))], [`Edit ${word}`, () => (leave(true), pickMat(app, kind, (n) => editMat(app, n)))], [`${word} Calc`, () => leave(true)], ...common(app)], { pages: [3, 3] }),
+  });
+  while (app.top instanceof GridScreen) app.pop();
+  app.push(grid);
 }
 const pickMat = (app: App, kind: 'Mat' | 'Vct', go: (n: string) => void) => menu(app, app.hi ? `Edit ${kind === 'Mat' ? 'Matrix' : 'Vector'}` : '', letters(app).map((l): MenuItem => [kind + l, () => go(kind + l)]), { cols: 2 });
 export function matOptions(app: App, kind: 'Mat' | 'Vct') {
@@ -218,23 +238,26 @@ export function matOptions(app: App, kind: 'Mat' | 'Vct') {
 // ── Options (OPTN / TOOLS) and catalog ────────────────────────────────────
 const typeItems = (app: App, list: [string, string][]): MenuItem[] => list.map(([l, t]) => [l, () => app.type(t)]);
 export const hypMenu = (app: App) => menu(app, '', typeItems(app, ['sinh', 'cosh', 'tanh', 'sinh⁻¹', 'cosh⁻¹', 'tanh⁻¹'].map((f) => [tokenHtml(f), f + '('])), { cols: 2 });
-export const drgMenu = (app: App) => menu(app, 'Angle Unit', typeItems(app, [['°', 'ᵒ'], ['<sup>r</sup>', 'ʳ'], ['<sup>g</sup>', 'ᵍ']]), { cols: 2 });
+export const drgMenu = (app: App) => menu(app, app.hi ? 'Angle Unit' : '', typeItems(app, app.model.id === '100ms' ? [['D', 'ᵒ'], ['R', 'ʳ'], ['G', 'ᵍ']] : [['°', 'ᵒ'], ['<sup>r</sup>', 'ʳ'], ['<sup>g</sup>', 'ᵍ']]), { cols: 2 });
 const engMenu = (app: App) => menu(app, '', typeItems(app, [['m', 'u:m'], ['μ', 'u:μ'], ['n', 'u:n'], ['p', 'u:p'], ['f', 'u:f'], ['k', 'u:k'], ['M', 'u:M'], ['G', 'u:G'], ['T', 'u:T'], ['P', 'u:P'], ['E', 'u:E']]), app.hi ? { cols: 4, tiny: true } : { cols: 2 });
 export const baseOptions = (app: App) => {
   const m = app.model.id;
-  if (m === '100ms') return menu(app, '', typeItems(app, [['And', 'and'], ['Or', 'or'], ['Xnor', 'xnor'], ['Xor', 'xor'], ['Not', 'Not('], ['Neg', 'Neg('], ['d', 'b:d'], ['h', 'b:h'], ['b', 'b:b'], ['o', 'b:o']]), { pages: [3, 3, 4] });
+  if (m === '100ms') return menu(app, '', typeItems(app, [['And', 'and'], ['Or', 'or'], ['Xnor', 'xnor'], ['Xor', 'xor'], ['Not', 'Not '], ['Neg', 'Neg '], ['d', 'b:d'], ['h', 'b:h'], ['b', 'b:b'], ['o', 'b:o']]), { pages: [3, 3, 4], turn: true });
   const ops: [string, string][] = m === '991es' ? [['and', 'and'], ['or', 'or'], ['xor', 'xor'], ['xnor', 'xnor'], ['Not', 'Not('], ['Neg', 'Neg(']] : [['Neg', 'Neg('], ['Not', 'Not('], ['and', 'and'], ['or', 'or'], ['xor', 'xor'], ['xnor', 'xnor']];
-  menu(app, '', typeItems(app, [...ops, ['d', 'b:d'], ['h', 'b:h'], ['b', 'b:b'], ['o', 'b:o']]), m === '991es' ? { cols: 2, pages: [6, 4] } : { pages: [4, 2, 4] });
+  menu(app, '', typeItems(app, [...ops, ['d', 'b:d'], ['h', 'b:h'], ['b', 'b:b'], ['o', 'b:o']]), m === '991es' ? { cols: 2, pages: [6, 4] } : { cols: 2, pages: [6, 4] });
 };
+/** What every OPTN menu of the EX ends with. */
+const common = (app: App): MenuItem[] => [['Hyperbolic Func', () => hypMenu(app), true], ['Angle Unit', () => drgMenu(app), true], ['Engineer Symbol', () => engMenu(app), true]];
 export function cplxOptions(app: App) {
   const polar = '▸<i class="v">r</i>∠<i class="v">θ</i>', rect = '▸<i class="v">a</i>+<i class="v">bi</i>';
   if (app.model.id === '991es') return menu(app, '', typeItems(app, [['arg', 'Arg('], ['Conjg', 'Conjg('], [polar, '▸r∠θ'], [rect, '▸a+bi']]), { cols: 2 });
   menu(app, '', [
     ...typeItems(app, [['Argument', 'Arg('], ['Conjugate', 'Conjg('], ['Real Part', 'ReP('], ['Imaginary Part', 'ImP('], [polar, '▸r∠θ'], [rect, '▸a+bi']]),
-    ...(isCW(app) ? typeItems(app, [['∠', '∠'], ['<i class="v">i</i>', 'i']]) : ([['Hyperbolic Func', () => hypMenu(app), true], ['Angle Unit', () => drgMenu(app), true], ['Engineer Symbol', () => engMenu(app), true]] as MenuItem[])),
+    ...(isCW(app) ? typeItems(app, [['∠', '∠'], ['<i class="v">i</i>', 'i']]) : common(app)),
   ], { pages: isCW(app) ? undefined : [4, 2, 3] });
 }
 export function optn(app: App) {
+  if (isCW(app)) return cwApps.tools(app);
   switch (app.mode) {
     case 'cmplx': return cplxOptions(app);
     case 'base': return baseOptions(app);
@@ -242,58 +265,37 @@ export function optn(app: App) {
     case 'vct': return matOptions(app, 'Vct');
     case 'stat': return statOptions(app);
     // a mode built on one screen: OPTN chooses its type again
-    case 'eqn': case 'ineq': case 'ratio': case 'dist': return startMode(app, app.mode);
+    case 'eqn': case 'ineq': case 'ratio': case 'dist': {
+      const again = (): void => startMode(app, app.mode);
+      if (!app.hi) return again();
+      return menu(app, '', app.mode === 'eqn' ? [['Simul Equation', () => simulSize(app), true], ['Polynomial', () => polySize(app), true], ...common(app)] : [[app.mode === 'ineq' ? 'Polynomial' : 'Select Type', again], ...common(app)], { pages: app.mode === 'eqn' ? [2, 3] : [1, 3] });
+    }
     default:
       menu(app, '', [
         ...(isCW(app) ? ([['Solver', () => app.exec('solve')], ['Set Variables', () => app.exec('calc')], ['Undo', () => app.exec('undo')]] as MenuItem[]) : []),
-        ['Hyperbolic Func', () => hypMenu(app), true], ['Angle Unit', () => drgMenu(app), true], ['Engineer Symbol', () => engMenu(app), true],
+        ...common(app),
       ]);
   }
 }
 export function catalog(app: App) {
-  const sub = (l: string, f: () => void): MenuItem => [l, f, true];
-  const act = (a: string) => () => app.exec(a);
-  menu(app, '', [
-    sub('Func Analysis', () => menu(app, 'Func Analysis', [['Derivative d/dx', act('t:diff')], ['Integral ∫', act('t:int')], ['Summation Σ', act('t:sum')], ['Product Π', act('t:prod')], ['Remainder ÷R', () => app.type('÷R')], ['Logarithm log□', act('t:logb')], ['log', () => app.type('log(')], ['ln', () => app.type('ln(')]])),
-    sub('Probability', () => menu(app, 'Probability', typeItems(app, [['%', '%'], ['Factorial !', '!'], ['Permutation P', 'nPr'], ['Combination C', 'nCr'], ['Random Number', 'Ran#'], ['Random Integer', 'RanInt#(']]))),
-    sub('Numeric Calc', () => menu(app, 'Numeric Calc', [['Absolute Value', act('t:abs')], ...typeItems(app, [['GCD', 'GCD('], ['LCM', 'LCM('], ['Integer Part', 'Int('], ['Largest Integer', 'Intg('], ['Round Off', 'Rnd(']])])),
-    sub('Angle/Coord/Sexa', () => menu(app, 'Angle/Coord/Sexa', typeItems(app, [['Degrees °', 'ᵒ'], ['Radians r', 'ʳ'], ['Gradians g', 'ᵍ'], ['Rect to Polar', 'Pol('], ['Polar to Rect', 'Rec('], ['Deg Min Sec', '°']]))),
-    sub('Hyperbolic/Trig', () => hypMenu(app)),
-    sub('Engineer Symbol', () => engMenu(app)),
-    sub('Sci Constants', () => constMenu(app)),
-    sub('Unit Conversions', () => convMenu(app)),
-    sub('Complex', () => cplxOptions(app)),
-    sub('Other', () => menu(app, 'Other', typeItems(app, [['Ans', 'Ans'], ['PreAns', 'PreAns'], ['π', 'π'], ['e', 'e'], ['□⁻¹', '⁻¹'], [':', ':']]), { cols: 2 })),
-  ]);
+  return cwApps.catalog(app);
 }
 export function constMenu(app: App) {
   if (!isEX(app)) return app.push(new DigitsScreen(app, 'CONSTANT<br>Number 01~40?', 2, (n) => (n >= 1 && n <= 40 ? app.type('k:' + CONSTS[n - 1].id) : app.push(new TextScreen(app, errHtml(app, 'Argument'))))));
-  menu(app, '', CONST_GROUPS.map(([name, ids]): MenuItem => [name, () => menu(app, '', ids.map((id): MenuItem => [CONSTS.find((c) => c.id === id)!.html, () => app.type('k:' + id)]), { cols: 4, tiny: true }), true]));
+  menu(app, '', CONST_GROUPS.map(([name, ids]): MenuItem => [name, () => menu(app, '', ids.map((id): MenuItem => [CONSTS.find((c) => c.id === id)!.html, () => app.type('k:' + id)]), { cols: 3, tiny: true }), true]));
 }
 export function convMenu(app: App) {
   if (!isEX(app)) return app.push(new DigitsScreen(app, 'CONVERSION<br>Number 01~40?', 2, (n) => (n >= 1 && n <= 40 ? app.type('cv:' + (n - 1)) : app.push(new TextScreen(app, errHtml(app, 'Argument'))))));
   menu(app, '', ['Length', 'Area', 'Volume', 'Mass', 'Velocity', 'Pressure', 'Energy', 'Power', 'Temperature'].map((name): MenuItem => [name, () => menu(app, '', CONVS.flatMap((c, i): MenuItem[] => (c.group === name ? [[`${c.from}▸${c.to}`, () => app.type('cv:' + i)]] : [])), { cols: 2, tiny: true }), true]));
 }
 export function formatMenu(app: App) {
-  const e = (a: string) => () => app.exec(a);
-  if (app.mode === 'base') return menu(app, '', [['Decimal', e('base:10')], ['Hexadecimal', e('base:16')], ['Binary', e('base:2')], ['Octal', e('base:8')]]);
-  const s = app.stack[0], v = s instanceof CalcScreen ? s.res : null, z = v?.t === 'c' ? v : null, one = !!z && z.im.v === 0;
-  const q = one ? asRat(z!.re) : null, frac = !!q && q.d > 1n, whole = !!q && q.d === 1n && q.n > 1n && q.n < 10n ** 10n;
-  const list: [string, string, boolean][] = [
-    ['Standard', 'std', true], ['Decimal', 'dec', true], ['Prime Factor', 'fact', whole], ['Rectangular Coord', 'rect', !!z && app.mode === 'cmplx'], ['Polar Coord', 'polar', !!z && app.mode === 'cmplx'],
-    ['Improp Fraction', app.set.frac === 'dc' ? 'std' : 'mixed', frac], ['Mixed Fraction', app.set.frac === 'dc' ? 'mixed' : 'std', frac && (q!.n < 0n ? -q!.n : q!.n) > q!.d], ['ENG Notation', 'eng', !!z], ['Sexagesimal', 'dms', one],
-  ];
-  menu(app, '', list.filter((x) => x[2]).map(([l, a]): MenuItem => [l, () => (a === 'mixed' && s instanceof CalcScreen ? (s.view = 'mixed') : app.exec(a))]));
+  return cwApps.formats(app);
 }
 export function funcMenu(app: App) {
-  const def = (n: 'f' | 'g') => () =>
-    app.push(new AskScreen(app, {
-      fields: [{ label: `${n}(${X})=`, expr: true, row: app.fn[n] ?? [] }],
-      done: ([row]) => ((app.fn[n] = (row as Row).length ? (row as Row) : undefined), app.pop(), app.save()),
-    }));
-  menu(app, '', [[`f(${X})`, () => app.type('f(')], [`g(${X})`, () => app.type('g(')], [`Define f(${X})`, def('f')], [`Define g(${X})`, def('g')]]);
+  return cwApps.functions(app);
 }
 export function recallMenu(app: App) {
+  if (isCW(app)) return cwApps.variables(app);
   const names = isCW(app) ? ['A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'Z'] : ['A', 'B', 'C', 'D', 'E', 'F', 'M', 'X', 'Y'];
   const val = (n: string) => `${tokenHtml(n)}=${app.vars[n] ? fmtNum(app.vars[n].re.v, app.set) : '0'}`;
   const edit = (n: string) => app.push(new AskScreen(app, { one: true, fields: [{ label: `${tokenHtml(n)} =`, init: app.vars[n] ?? cx(ZERO) }], done: ([v]) => ((app.vars[n] = v as C), app.save(), app.pop()) }));
@@ -318,7 +320,9 @@ class RecallScreen extends TextScreen {
 
 // ── Equations ─────────────────────────────────────────────────────────────
 type Num2 = R[][];
-interface CellOpts { title?: string; after?: (r: number, c: number) => string; ask?: (r: number, c: number) => string; init?: R }
+/** A number as the small cells of the ClassWiz hold it. */
+const small = (app: App, v: number, room = 6) => tight(fmtNum(v, { ...app.set, eng: false, ...(app.model.id === '991es' ? { fmt: { t: 'norm', n: 1 } as const } : {}) }), v, room);
+interface CellOpts { kind?: 'ratio'; title?: string; after?: (r: number, c: number) => string; ask?: (r: number, c: number) => string; init?: R }
 /** The coefficient editor. The 100MS asks for them one at a time instead. */
 const cells = (app: App, a: Num2, head: string[], done: () => void, back: () => void, o: CellOpts = {}) => {
   if (app.model.id === '100ms') {
@@ -329,7 +333,8 @@ const cells = (app: App, a: Num2, head: string[], done: () => void, back: () => 
     }));
   }
   app.root(new GridScreen(app, {
-    head, title: app.hi ? o.title : '', after: o.after, rows: () => a.length, get: (r, c) => fmtNum(a[r][c].v, { ...app.set, eng: false }), full: (r, c) => short(a[r][c], app), value: (r, c) => cx(a[r][c]),
+    kind: o.kind ?? 'eq', head, title: app.hi ? o.title : '', after: o.after, rows: () => a.length,
+    get: (r, c) => small(app, a[r][c].v, app.hi && o.kind !== 'ratio' ? 8 : 6), full: (r, c) => short(a[r][c], app), value: (r, c) => cx(a[r][c]),
     put: (r, c, v) => (a[r][c] = real(v)), done, exit: back, clear: () => a.forEach((r) => r.fill(o.init ?? ZERO)),
   }));
 };
@@ -344,24 +349,27 @@ const guard = (app: App, f: () => void) => () => {
 const blank = (r: number, c: number, v = ZERO): Num2 => Array.from({ length: r }, () => Array(c).fill(v));
 /** ax²+bx+c, in the display's own letters */
 const polyText = (n: number) => Array.from({ length: n + 1 }, (_, i) => 'abcde'[i] + ['', 'x', 'x²', 'x³', 'x⁴'][n - i]).join('+').replace(/x([²³⁴])/g, (_, d) => `x<sup>${'²³⁴'.indexOf(d) + 2}</sup>`);
-const polyAfter = (n: number, end = '') => (_: number, c: number) => (c === n ? end : `x${n - c > 1 ? `<sup>${n - c}</sup>` : ''}+`);
+const polyAfter = (n: number, end = '') => (_: number, c: number) => (c === n ? end : `x${n - c > 1 ? `<sup>${n - c}</sup>` : ''}`);
+const simulSize = (app: App) => app.push(new DigitsScreen(app, 'Simul Equation<br>Number of<br>Unknowns?', 1, (n) => simul(app, n)(), [2, 4]));
+const polySize = (app: App) => app.push(new DigitsScreen(app, 'Polynomial<br>Degree?', 1, (n) => degree(app, n)(), [2, 4]));
 
-function eqnMenu(app: App) {
-  const old = !app.hi, again = () => startMode(app, 'eqn');
-  const sim = (n: number) => () => {
+const simul = (app: App, n: number) => () => {
+    const old = !app.hi, again = () => startMode(app, 'eqn');
     const a = blank(n, n + 1), names = ['x', 'y', 'z', 't'].slice(0, n);
     cells(app, a, old ? 'abcd'.slice(0, n + 1).split('') : [...names, '='], guard(app, () => {
       const s = solveLinear(a);
+      if (typeof s === 'string' && app.hi) return app.push(new PagesScreen(app, [{ label: '', html: s === 'none' ? 'No Solution' : 'Infinite Solution' }]));
       if (typeof s === 'string') return app.push(new TextScreen(app, app.model.id === '100ms' ? errHtml(app, 'Math') : s === 'none' ? 'No Solution' : 'Infinite Solution'));
       app.push(new PagesScreen(app, s.map((r, i) => ({ label: (app.model.id === '991es' ? names[i].toUpperCase() : names[i]) + '=', v: cx(r) }))));
-    }), again, { after: (_, c) => (c === n ? '' : names[c] + (c === n - 1 ? '=' : '+')), ask: (i, j) => `${'abcd'[j]}<sub>${i + 1}</sub>` });
-  };
-  const poly = (n: number) => () => {
+    }), again, { after: (_, c) => (c === n ? '' : names[c] + (c === n - 1 ? '=' : '')), ask: (i, j) => `${'abcd'[j]}<sub>${i + 1}</sub>` });
+};
+const degree = (app: App, n: number) => () => {
+    const old = !app.hi, again = () => startMode(app, 'eqn');
     const a = blank(1, n + 1), head = app.hi ? `${polyText(n)}=0` : '';
     cells(app, a, 'abcde'.slice(0, n + 1).split(''), guard(app, () => {
       if (!a[0][0].v) throw new CalcError('Math');
       const all = solvePoly(a[0]), roots = app.set.roots || old ? all : all.filter((z) => z.im.v === 0);
-      if (!roots.length) return app.push(new TextScreen(app, 'No Real Roots'));
+      if (!roots.length) return app.push(new PagesScreen(app, [{ label: '', html: 'No Real Roots' }], { head }));
       const xx = app.model.id === '991es' ? 'X' : 'x';
       const pages: { label: string; v: C }[] = roots.map((v, i) => ({ label: `${xx}${roots.length > 1 ? `<sub>${i + 1}</sub>` : ''}=`, v }));
       if (app.hi && (n === 2 || (n === 3 && isCW(app)))) for (const t of turning(a[0])) {
@@ -370,19 +378,19 @@ function eqnMenu(app: App) {
       }
       app.push(new PagesScreen(app, pages, { head }));
     }), again, { title: polyText(n), after: polyAfter(n) });
-  };
+};
+function eqnMenu(app: App) {
   if (app.hi) {
     return rootMenu(app, '', [
-      ['Simul Equation', () => app.push(new DigitsScreen(app, 'Number of<br>Unknowns?', 1, (n) => sim(n)(), [2, 4])), true],
-      ['Polynomial', () => app.push(new DigitsScreen(app, 'Polynomial<br>Degree?', 1, (n) => poly(n)(), [2, 4])), true],
-      ...(isCW(app) ? ([['Solver', () => { startMode(app, 'comp'); }]] as MenuItem[]) : []),
+      ['Simul Equation', () => simulSize(app), true],
+      ['Polynomial', () => polySize(app), true],
     ]);
   }
   if (app.model.id === '991es')
-    return rootMenu(app, '', [['a<sub>n</sub>X+b<sub>n</sub>Y=c<sub>n</sub>', sim(2)], ['a<sub>n</sub>X+b<sub>n</sub>Y+c<sub>n</sub>Z=d<sub>n</sub>', sim(3)], ['aX<sup>2</sup>+bX+c=0', poly(2)], ['aX<sup>3</sup>+bX<sup>2</sup>+cX+d=0', poly(3)]]);
+    return rootMenu(app, '', [['a<sub>n</sub>X+b<sub>n</sub>Y=c<sub>n</sub>', simul(app, 2)], ['a<sub>n</sub>X+b<sub>n</sub>Y+c<sub>n</sub>Z=d<sub>n</sub>', simul(app, 3)], ['aX<sup>2</sup>+bX+c=0', degree(app, 2)], ['aX<sup>3</sup>+bX<sup>2</sup>+cX+d=0', degree(app, 3)]]);
   // 100MS: "Unknowns? 2 3", and ▶ goes on to "Degree? 2 3"
   app.root(new CalcScreen(app));
-  app.push(new KindScreen(app, { Unknowns: sim, Degree: poly }));
+  app.push(new KindScreen(app, { Unknowns: (n) => simul(app, n), Degree: (n) => degree(app, n) }));
 }
 class KindScreen extends TextScreen {
   private k: 'Unknowns' | 'Degree' = 'Unknowns';
@@ -390,7 +398,10 @@ class KindScreen extends TextScreen {
     super(a, '');
   }
   html() {
-    return `<div class="ex">${this.k}?</div><div class="fn"><b style="--p:0">2</b><b style="--p:4">3</b></div><i class="mo">${this.k === 'Unknowns' ? '▶' : '◀'}</i>`;
+    return `<div class="ex">${this.k}?</div><div class="fn"><b style="--p:0">2</b><b style="--p:4">3</b></div>`;
+  }
+  get ind() {
+    return this.k === 'Unknowns' ? '→' : '←';
   }
   act(k: string) {
     if (k === 'left' || k === 'right') this.k = this.k === 'Unknowns' ? 'Degree' : 'Unknowns';
@@ -407,21 +418,24 @@ function ineqMenu(app: App) {
       const a = blank(1, n + 1), head = `${polyText(n)}${lt(op)}0`;
       cells(app, a, 'abcde'.slice(0, n + 1).split(''), guard(app, () => {
         if (!a[0][0].v) throw new CalcError('Math');
-        const out = solveIneq(a[0], op, (r) => fmtR(r, app.set));
-        const one = out.length === 1 && /All|No /.test(out[0]);
-        app.push(new PagesScreen(app, [{ label: one ? '' : (() => { let i = 0; return solveIneq(a[0], op, () => 'abcdefgh'[i++]).join(', '); })(), html: out.join(', ') }]));
+        const vals: R[] = [], out = solveIneq(a[0], op, (r) => (vals.push(r), fmtR(r, app.set))), it = (s: string) => s.replace(/, /g, ',').replace(/x(?![^<]*>)/g, X);
+        if (out.length === 1 && /All|No /.test(out[0])) return app.push(new PagesScreen(app, [{ label: '', html: out[0] }]));
+        let i = 0;
+        const shape = solveIneq(a[0], op, () => 'abcdefgh'[i++]).join(',');
+        if (app.set.io === 'math') return app.push(new PagesScreen(app, [{ label: it(shape), html: it(out.join(',')) }]));
+        app.push(new PagesScreen(app, [{ label: '', html: '', all: at(3, 10, it(shape), 's') + vals.map((r, k) => at(3, 20 + 10 * k, `${'abcdefgh'[k]}=`, 's') + end(194, 20 + 10 * k, fmtR(r, app.set, 'dec'), 's')).join('') }]));
       }), () => startMode(app, 'ineq'), { title: head, after: polyAfter(n, `${lt(op)}0`) });
     }]), { cancel: () => startMode(app, 'comp') }), [2, 4], () => startMode(app, 'comp'));
   app.push(size);
 }
 function ratioMenu(app: App) {
   const go = (kind: 1 | 2) => () => {
-    const a = blank(1, 3, rat(1)), after = kind === 1 ? [':', '=X:', ''] : [':', '=', ':X'];
+    const a = blank(1, 3, rat(1));
     cells(app, a, kind === 1 ? ['A', 'B', 'D'] : ['A', 'B', 'C'], guard(app, () => {
       const [p, q, r] = a[0];
       if (!p.v || !q.v || !r.v) throw new CalcError('Math');
-      app.push(new PagesScreen(app, [{ label: 'X=', v: cx(kind === 1 ? div(mul(p, r), q) : div(mul(q, r), p)) }], { head: kind === 1 ? 'A:B=X:D' : 'A:B=C:X' }));
-    }), () => startMode(app, 'ratio'), { title: kind === 1 ? 'A:B=X:D' : 'A:B=C:X', after: (_, c) => after[c], init: rat(1) });
+      app.push(new PagesScreen(app, [{ label: 'X=', v: cx(kind === 1 ? div(mul(p, r), q) : div(mul(q, r), p)) }]));
+    }), () => startMode(app, 'ratio'), { kind: 'ratio', init: rat(1) });
   };
   rootMenu(app, '', [['A:B=X:D', go(1)], ['A:B=C:X', go(2)]]);
 }
@@ -436,7 +450,7 @@ function tableAsk(app: App) {
   const askRange = () =>
     app.root(new AskScreen(app, {
       head: 'Table Range',
-      fields: es ? [{ label: 'Start?', init: cx(s) }, { label: 'End?', init: cx(e) }, { label: 'Step?', init: cx(st) }] : [{ label: 'Start:', init: cx(s) }, { label: 'End&nbsp;&nbsp;:', init: cx(e) }, { label: 'Step&nbsp;:', init: cx(st) }],
+      fields: es ? [{ label: 'Start?', init: cx(s) }, { label: 'End?', init: cx(e) }, { label: 'Step?', init: cx(st) }] : [{ label: '&nbsp;Start:', init: cx(s) }, { label: '&nbsp;End&nbsp;&nbsp;:', init: cx(e) }, { label: '&nbsp;Step&nbsp;:', init: cx(st) }],
       cancel: () => tableAsk(app),
       done: guardVals(app, (v) => {
         const [a, b, h] = v.map((z) => real(z as C));
@@ -458,7 +472,7 @@ function tableAsk(app: App) {
         const cols = nodes.filter(Boolean) as Node[];
         const data = xs.map((x) => [x, ...cols.map((k) => val(k, x))]);
         app.root(new GridScreen(app, {
-          head: [vx, ...(nodes[0] ? [`f(${vx})`] : []), ...(nodes[1] ? [`g(${vx})`] : [])], rows: () => n, value: (r, c) => (data[r][c] ? cx(data[r][c]!) : undefined),
+          head: es ? ['X', 'F(X)'] : [vx, ...(nodes[0] ? [`f(${vx})`] : []), ...(nodes[1] ? [`g(${vx})`] : [])], rows: () => n, value: (r, c) => (data[r][c] ? cx(data[r][c]!) : undefined),
           // + and − step on from the row above
           key: (a, r, c) => {
             if (!app.hi || c || !r || !/^i:[+−]$/.test(a) || !data[r - 1][0]) return false;
@@ -466,7 +480,7 @@ function tableAsk(app: App) {
             data[r] = [x, ...cols.map((k) => val(k, x))];
             return true;
           },
-          get: (r, c) => (data[r][c] ? fmtNum(data[r][c]!.v, app.set) : 'ERROR'), full: (r, c) => (data[r][c] ? fmtR(data[r][c]!, app.set) : 'ERROR'),
+          kind: 'table', get: (r, c) => (data[r][c] ? small(app, data[r][c]!.v) : 'ERROR'), full: (r, c) => (data[r][c] ? fmtR(data[r][c]!, flat(app)) : 'ERROR'),
           put: (r, c, v) => {
             if (c) return;
             if (es) return;
@@ -515,8 +529,9 @@ function distMenu(app: App) {
     }));
   const listScreen = (name: string, ps: P[], f: (...v: number[]) => number, rows: { x: number; p?: number | null }[] = [], last: number[] | null = null) =>
     app.root(new GridScreen(app, {
-      head: ['x', 'P'], title: name, rows: () => rows.length, max: 45, next: 'down',
-      get: (r, c) => (c === 0 ? fmtNum(rows[r].x, app.set) : rows[r].p === undefined ? '' : rows[r].p === null ? 'ERROR' : fmtNum(Number(rows[r].p!.toPrecision(10)), app.set)),
+      kind: 'table', head: ['x', 'P'], side: at(107, 10, name.slice(0, -3)) + at(107, 26, name.slice(-2)), rows: () => rows.length, max: 45, next: 'down',
+      get: (r, c) => (c === 0 ? small(app, rows[r].x) : rows[r].p === undefined ? '' : rows[r].p === null ? 'ERROR' : small(app, rows[r].p!)),
+      full: (r, c) => (c === 0 ? fmtNum(rows[r].x, app.set) : rows[r].p == null ? '' : fmtNum(Number(rows[r].p!.toPrecision(10)), app.set)),
       value: (r, c) => (r < rows.length ? (c === 0 ? cx(num(rows[r].x)) : rows[r].p != null ? cx(num(rows[r].p!)) : undefined) : undefined),
       put: (r, c, v) => {
         if (c) return;
@@ -525,7 +540,7 @@ function distMenu(app: App) {
         rows.forEach((q) => delete q.p);
       },
       del: (r) => rows.splice(r, 1), done: () => rows.length && ask(name, ps, f, '', last, rows), exit: back,
-      optn: () => menu(app, '', [['Select Type', back], ['Editor', () => menu(app, '', [['Insert Row', () => rows.splice((app.stack[0] as GridScreen).r, 0, { x: 0 })], ['Delete All', () => rows.splice(0)]]), true]]),
+      optn: () => menu(app, '', [['Select Type', back], ['Editor', () => menu(app, '', [['Insert Row', () => rows.splice((app.stack[0] as GridScreen).r, 0, { x: 0 })], ['Delete All', () => rows.splice(0)]]), true], ...common(app)], { pages: [2, 3] }),
     }));
   const one = (name: string, ps: P[], f: (...v: number[]) => number, res = 'p='): MenuItem => [name, () => ask(name, ps, f, res, null)];
   const many = (name: string, ps: P[], f: (...v: number[]) => number): MenuItem => [name, () =>
@@ -546,7 +561,7 @@ function statTypes(app: App) {
   menu(app, '', REGS.map(([k, l, s]): MenuItem => [app.hi ? l : s, () => startStat(app, k)]), { cols: app.hi ? 1 : 2 });
 }
 function regMenuMs(app: App) {
-  menu(app, '', (['lin', 'log', 'exp', 'pow', 'inv', 'quad'] as Reg[]).map((k, i): MenuItem => [['Lin', 'Log', 'Exp', 'Pwr', 'Inv', 'Quad'][i], () => startStat(app, k)]), { pages: [3, 3] });
+  menu(app, '', (['lin', 'log', 'exp', 'pow', 'inv', 'quad'] as Reg[]).map((k, i): MenuItem => [['Lin', 'Log', 'Exp', 'Pwr', 'Inv', 'Quad'][i], () => startStat(app, k)]), { pages: [3, 3], turn: true });
 }
 export function startStat(app: App, kind: Reg) {
   const paired = kind !== '1var';
@@ -563,8 +578,8 @@ export function statEditor(app: App) {
   const rows = app.statRows, es = !app.hi, max = (es ? [80, 40, 26] : [160, 80, 53])[keys.length - 1];
   const editor = (g: GridScreen) => menu(app, '', [[es ? 'Ins' : 'Insert Row', () => rows.length < max && (rows.splice(g.r, 0, { x: 0, y: 0, f: 1 }), app.save())], [es ? 'Del-A' : 'Delete All', () => (rows.splice(0), (g.r = g.c = 0), app.save())]], { cols: es ? 2 : 1 });
   const grid: GridScreen = new GridScreen(app, {
-    head: keys.map((k) => (es ? { x: 'X', y: 'Y', f: 'FREQ' } : { x: 'x', y: 'y', f: 'Freq' })[k]), rows: () => rows.length, max, next: 'down',
-    get: (r, c) => fmtNum(rows[r][keys[c]], app.set), value: (r, c) => (rows[r] ? cx(num(rows[r][keys[c]])) : undefined),
+    head: keys.map((k) => (es ? { x: 'X', y: 'Y', f: 'FREQ' } : { x: 'x', y: 'y', f: 'Freq' })[k]), kind: 'table', rows: () => rows.length, max, next: 'down',
+    get: (r, c) => small(app, rows[r][keys[c]]), full: (r, c) => fmtNum(rows[r][keys[c]], app.set), value: (r, c) => (rows[r] ? cx(num(rows[r][keys[c]])) : undefined),
     put: (r, c, v) => {
       if (r >= rows.length) rows.push({ x: 0, y: 0, f: 1 });
       rows[r][keys[c]] = real(v).v;
@@ -575,8 +590,8 @@ export function statEditor(app: App) {
       es ? menu(app, '', [['Type', () => statTypes(app), true], ['Data', () => {}], ['Edit', () => editor(grid), true]], { cols: 2 })
         : menu(app, '', [
             ['Select Type', () => statTypes(app), true], ['Editor', () => editor(grid), true], [paired ? '2-Variable Calc' : '1-Variable Calc', () => (app.pop(), statResults(app, false))],
-            ...(paired ? [['Regression Calc', () => (app.pop(), statResults(app, true))] as MenuItem] : []), ['Statistics Calc', () => app.pop()],
-          ]),
+            ...(paired ? [['Regression Calc', () => (app.pop(), statResults(app, true))] as MenuItem] : []), ['Statistics Calc', () => app.pop()], ...common(app),
+          ], { pages: paired ? [4, 1, 3] : [4, 3] }),
   });
   app.push(grid);
 }
@@ -592,7 +607,7 @@ export function statEnv(app: App): Env['stat'] {
     return o[name];
   };
 }
-const label = (n: string) => look.caps ? tokenHtml('s:' + n) : STAT_HTML[n] ?? n.replace('x', X).replace('y', Y);
+const label = (n: string) => look.caps && !look.ms && /^m(in|ax)/.test(n) ? n.replace(/\((.)\)/, (_, x) => x.toUpperCase()) : look.caps ? tokenHtml('s:' + n) : /^(min|max)/.test(n) ? n : STAT_HTML[n] ?? n.replace('x', X).replace('y', Y);
 function statResults(app: App, reg: boolean) {
   guard(app, () => {
     if (!app.statRows.length) throw new CalcError('Math');
@@ -606,8 +621,8 @@ function statResults(app: App, reg: boolean) {
 const statItems = (app: App, l: string[]): MenuItem[] => l.map((n) => [label(n), () => app.type('s:' + n)]);
 export function statOptions(app: App) {
   const paired = app.statKind !== '1var', hi = app.hi, quad = app.statKind === 'quad';
-  const list = (l: string[], pages?: number[]): (() => void) => () => menu(app, '', statItems(app, l), hi ? { pages } : { cols: 2 });
-  const distr = () => menu(app, '', typeItems(app, [['P(', 'P('], ['Q(', 'Q('], ['R(', 'R('], ['▸t', 's:▸t']]), { cols: hi ? 1 : 2 });
+  const list = (l: string[]): (() => void) => () => menu(app, '', statItems(app, l), { cols: 2 });
+  const distr = () => menu(app, '', typeItems(app, [['P(', 'P('], ['Q(', 'Q('], ['R(', 'R('], ['▸t', 's:▸t']]), { cols: 2 });
   const regr = list(quad ? ['a', 'b', 'c', 'x̂1', 'x̂2', 'ŷ'] : ['a', 'b', 'r', 'x̂', 'ŷ']);
   if (!hi) {
     const mm = list(paired ? ['min(x)', 'max(x)', 'min(y)', 'max(y)'] : ['min(x)', 'max(x)']);
@@ -625,8 +640,8 @@ export function statOptions(app: App) {
     ['Variable', list(paired ? ['x̄', 'σ²x', 'σx', 's²x', 'sx', 'n', 'ȳ', 'σ²y', 'σy', 's²y', 'sy'] : vars), true],
     ['Min/Max', list(paired ? ['min(x)', 'max(x)', 'min(y)', 'max(y)'] : ['min(x)', 'Q₁', 'Med', 'Q₃', 'max(x)']), true],
     [paired ? 'Regression' : 'Norm Dist', paired ? regr : distr, true],
-    ...(isCW(app) ? [] : ([['Hyperbolic Func', () => hypMenu(app), true], ['Angle Unit', () => drgMenu(app), true], ['Engineer Symbol', () => engMenu(app), true]] as MenuItem[])),
-  ], isCW(app) ? {} : { pages: paired ? [4, 4, 3] : [3, 4, 3] });
+    ...common(app),
+  ], { pages: paired ? [4, 4, 3] : [3, 4, 3] });
 }
 /** The 100MS types data on the calculation line and adds it with DT. */
 export function statData(app: App, scr: CalcScreen) {
@@ -654,14 +669,13 @@ export function statData(app: App, scr: CalcScreen) {
 export function msShift(app: App, n: number) {
   const paired = app.statKind !== '1var', quad = app.statKind === 'quad';
   if (app.mode === 'stat' && n < 4) {
-    if (n === 1) return menu(app, '', statItems(app, ['Σx²', 'Σx', 'n', ...(paired ? ['Σy²', 'Σy', 'Σxy', ...(quad ? ['Σx³', 'Σx²y', 'Σx⁴'] : [])] : [])]), { pages: paired ? (quad ? [3, 3, 3] : [3, 3]) : [3] });
-    if (n === 2) return menu(app, '', statItems(app, ['x̄', 'σx', 'sx', ...(paired ? ['ȳ', 'σy', 'sy', 'a', 'b', ...(quad ? ['c', 'x̂1', 'x̂2', 'ŷ'] : ['r', 'x̂', 'ŷ'])] : [])]).map(([l, f], i): MenuItem => [[...'012345'].length > i ? MS_VAR[i] : l.toUpperCase().replace(/<(\/?)[A-Z]+/g, (m) => m.toLowerCase()), f]), { pages: paired ? [3, 3, 3, quad ? 3 : 2] : [3] });
+    if (n === 1) return menu(app, '', statItems(app, ['Σx²', 'Σx', 'n', ...(paired ? ['Σy²', 'Σy', 'Σxy', ...(quad ? ['Σx³', 'Σx²y', 'Σx⁴'] : [])] : [])]), { pages: paired ? (quad ? [3, 3, 3] : [3, 3]) : [3], turn: paired });
+    if (n === 2) return menu(app, '', statItems(app, ['x̄', 'σx', 'sx', ...(paired ? ['ȳ', 'σy', 'sy', 'a', 'b', ...(quad ? ['c', 'x̂1', 'x̂2', 'ŷ'] : ['r', 'x̂', 'ŷ'])] : [])]), { pages: paired ? [3, 3, 3, quad ? 3 : 2] : [3], turn: paired });
     if (!paired) return menu(app, '', typeItems(app, [['P(', 'P('], ['Q(', 'Q('], ['R(', 'R('], ['▸t', 's:▸t']]), { pages: [4] });
     return;
   }
   if (app.set.eng) app.type('u:' + 'fpnμmkMGT'[n - 1]);
 }
-const MS_VAR = ['<span class="ov">x</span>', 'xσn', 'xσn-1', '<span class="ov">y</span>', 'yσn', 'yσn-1'];
 /** ▲ and ▼ in SD and REG walk through the data that was typed in. */
 export class MsData extends TextScreen {
   over = false;
@@ -700,61 +714,82 @@ export class MsData extends TextScreen {
 }
 
 // ── Spreadsheet ───────────────────────────────────────────────────────────
+/** What a cell takes of the 1700 bytes there are. */
+const bytes = (app: App, row: Row) => (row[0] === '=' ? row.length + (isCW(app) ? 15 : 10) : isCW(app) ? 14 : 10);
+const used = (app: App) => Object.values(app.sheet).reduce((n, row) => n + bytes(app, row), 0);
 export class SheetScreen extends GridScreen {
+  /** with Auto Calc off a cell keeps the value it had */
+  private kepts: Record<string, R | null> = {};
   constructor(app: App) {
     const name = (r: number, c: number) => 'ABCDE'[c] + (r + 1);
     const cell = (n: string, seen: Set<string> = new Set()): R => {
       const row = app.sheet[n];
       if (!row) return ZERO;
       if (seen.has(n)) throw new CalcError('Circular');
-      const env: Env = { ...app.env(), sheet: true, cell: (k) => cell(k, new Set([...seen, n])) };
+      const env: Env = { ...app.env(), sheet: true, cell: (k) => (app.set.auto === false && k in this.kepts && app.sheet[k] ? this.kepts[k] ?? synt() : cell(k, new Set([...seen, n]))) };
       return real(evaluate(row[0] === '=' ? row.slice(1) : row, env) as C);
     };
-    const show = (n: string): string => {
+    const value = (n: string): R => {
+      if (app.set.auto !== false) return cell(n);
+      if (!(n in this.kepts)) this.kepts[n] = guardCell(() => cell(n)) ?? null;
+      return this.kepts[n] ?? synt();
+    };
+    const show = (n: string, whole = false): string => {
       if (!app.sheet[n]) return '';
       try {
-        return fmtR(cell(n), { ...app.set, io: 'line' }, 'dec');
+        const v = value(n), full = fmtR(v, { ...app.set, io: 'line' }, 'dec');
+        return app.hi && !whole ? tight(full, v.v) : full;
       } catch (e) {
         if (e instanceof CalcError) return 'ERROR';
         throw e;
       }
     };
     super(app, {
-      head: ['A', 'B', 'C', 'D', 'E'], rows: () => 45, next: 'down',
+      head: ['A', 'B', 'C', 'D', 'E'], rows: () => 45, next: 'down', kind: 'sheet',
       get: (r, c) => show(name(r, c)),
-      full: (r, c) => (app.sheet[name(r, c)] ? (app.sheet[name(r, c)][0] === '=' && app.set.show !== 'value' ? rowHtml(app.sheet[name(r, c)]) : show(name(r, c))) : ''),
+      full: (r, c) => (app.sheet[name(r, c)] ? (app.sheet[name(r, c)][0] === '=' && app.set.show !== 'value' ? rowHtml(app.sheet[name(r, c)]) : show(name(r, c), true)) : ''),
       putRow: (r, c, row) => {
-        const n = name(r, c), old = app.sheet[n];
+        const n = name(r, c), old = app.sheet[n], was = this.kepts[n];
         app.sheet[n] = row;
+        delete this.kepts[n];
         try {
           if (row[0] === '=') parse(row.slice(1), { sheet: true });
           else {
             // a plain entry keeps its value, as on the machine
-            const v = cell(n);
-            const q = asRat(v);
-            app.sheet[n] = [...(v.v < 0 ? ['−'] : []), ...(q && q.d === 1n ? String(Math.abs(v.v)) : toPlain(Math.abs(v.v)))].map((ch) => ch);
+            const v = cell(n), q = asRat(v);
+            app.sheet[n] = [...(v.v < 0 ? ['−'] : []), ...(q && q.d === 1n && Math.abs(v.v) < 1e10 ? String(Math.abs(v.v)) : toPlain(Math.abs(v.v)))];
           }
-          cell(n);
+          if (used(app) > 1700) throw new CalcError('Memory');
+          value(n);
         } catch (e) {
           if (old) app.sheet[n] = old;
           else delete app.sheet[n];
+          if (was !== undefined) this.kepts[n] = was;
           throw e;
         }
         app.save();
         return true;
       },
-      del: (r, c) => (delete app.sheet[name(r, c)], app.save()),
+      del: (r, c) => (delete app.sheet[name(r, c)], delete this.kepts[name(r, c)], app.save()),
       clear: () => {},
-      value: (r, c) => (app.sheet[name(r, c)] ? guardCell(() => cx(cell(name(r, c)))) : undefined),
+      done: () => isCW(app) && this.edit(),
+      ...(isCW(app) ? { exit: () => modeMenu(app) } : {}),
+      value: (r, c) => (app.sheet[name(r, c)] ? guardCell(() => cx(value(name(r, c)))) : undefined),
     });
     this.o.optn = () => {
-      const at = name(this.r, this.c), size = () => 1700 - Object.values(app.sheet).reduce((s, row) => s + (row[0] === '=' ? 11 + row.length - 1 : 10), 0);
+      const at = name(this.r, this.c), free = () => 1700 - used(app), cw = isCW(app);
       const move = (cut: boolean) => () => app.sheet[at] && (this.hold = { from: at, cut });
-      menu(app, '', [
-        ['Fill Formula', () => this.fill(true)], ['Fill Value', () => this.fill(false)], ['Edit Cell', () => this.edit()], ['Free Space', () => app.push(new TextScreen(app, `${size()} Bytes Free`))],
-        ['Cut & Paste', move(true)], ['Copy & Paste', move(false)], ['Delete All', () => ((app.sheet = {}), app.save())], ['Recalculate', () => app.draw()],
-        ...(['Min(', 'Max(', 'Mean(', 'Sum('] as const).map((f): MenuItem => [f, () => this.act('i:' + f)]),
-      ]);
+      const list: MenuItem[] = [
+        ['Fill Formula', () => this.fill(true)], ['Fill Value', () => this.fill(false)], ['Edit Cell', () => this.edit()], [cw ? 'Available Memory' : 'Free Space', () => app.push(new TextScreen(app, `${free()} Bytes Free`))],
+        ['Cut &amp; Paste', move(true)], ['Copy &amp; Paste', move(false)], ['Delete All', () => ((app.sheet = {}), (this.kepts = {}), app.save())], ['Recalculate', () => ((this.kepts = {}), app.draw())],
+      ];
+      if (cw)
+        return cwApps.menu(app, [
+          ...(list as cwApps.Item[]),
+          ['Auto Calc', cwApps.choose(app, [['On', true], ['Off', false]], () => app.set.auto !== false, (v) => app.setup({ auto: v })), true],
+          ['Show Cell', cwApps.choose(app, [['Formula', 'formula'], ['Value', 'value']], () => app.set.show ?? 'formula', (v) => app.setup({ show: v as Setup['show'] })), true],
+        ]);
+      menu(app, '', [...list, ...(['Min(', 'Max(', 'Mean(', 'Sum('] as const).map((f): MenuItem => [f, () => this.act('i:' + f)]), ...common(app)]);
     };
   }
   /** the cell waiting to be pasted, or the formula waiting for a grabbed cell */
@@ -762,20 +797,18 @@ export class SheetScreen extends GridScreen {
   private grab: { r: number; c: number } | null = null;
   private edit() {
     const row = this.app.sheet['ABCDE'[this.c] + (this.r + 1)];
-    if (row) (this.ed = new Editor(false, row)), (this.o.left = true);
+    if (row) this.ed = new Editor(false, row);
   }
   html() {
-    let h = super.html();
-    if (this.hold) h = h.replace(/<div class="gl[^>]*>.*$/s, '<div class="gl l">Paste:[=]</div>');
-    if (this.grab) h = h.replace(/<div class="gl[^>]*>.*$/s, '<div class="gl l">Set:[=]</div>');
-    return h;
+    const say = this.hold ? 'Paste:' : this.grab ? 'Set:' : '';
+    return say ? drawGrid(this, `${say}[${isCW(this.app) ? 'OK' : '='}]`, true) : super.html();
   }
   act(a: string): boolean | void {
-    const move = /^(up|down|left|right|tap:.*)$/.test(a), at = 'ABCDE'[this.c] + (this.r + 1);
+    const move = /^(up|down|left|right|pgup|pgdn|tap:.*)$/.test(a), at = 'ABCDE'[this.c] + (this.r + 1), stop = a === 'ac' || a === 'back';
     if (this.grab) {
       const ed = this.kept!;
       if (move) return super.act(a);
-      if (a !== 'eq' && a !== 'ac') return true;
+      if (a !== 'eq' && !stop) return true;
       if (a === 'eq') ed.insert(...at);
       ({ r: this.r, c: this.c } = this.grab);
       (this.grab = null), (this.ed = ed), (this.kept = null);
@@ -784,40 +817,81 @@ export class SheetScreen extends GridScreen {
     if (this.hold) {
       if (move) return super.act(a);
       if (a === 'eq') {
-        const { from, cut } = this.hold, row = this.app.sheet[from], dc = this.c - 'ABCDE'.indexOf(from[0]), dr = this.r + 1 - +from.slice(1);
+        const { from, cut } = this.hold, row = this.app.sheet[from], dc = this.c - 'ABCDE'.indexOf(from[0]), dr = this.r + 1 - +from.slice(1), old = this.app.sheet[at];
         this.app.sheet[at] = cut || row[0] !== '=' ? row : shiftRefs(row, dc, dr);
-        if (cut && from !== at) delete this.app.sheet[from], (this.hold = null);
+        if (cut && from !== at) delete this.app.sheet[from], delete this.kepts[from];
+        if (cut) this.hold = null;
+        if (used(this.app) > 1700) {
+          old ? (this.app.sheet[at] = old) : delete this.app.sheet[at];
+          this.err = new CalcError('Memory');
+        } else delete this.kepts[at];
         this.app.save();
-      } else if (a === 'ac') this.hold = null;
+      } else if (stop) this.hold = null;
       return true;
     }
-    if (a === 'optn' && this.ed) {
+    const grab = () => ((this.grab = { r: this.r, c: this.c }), (this.kept = this.ed), (this.ed = null));
+    if (a === 'grab') return this.ed && grab(), true;
+    if (a === 'optn' && this.ed && !isCW(this.app)) {
       const tok = (t: string): MenuItem => [t, () => this.ed && this.ed.insert(t)];
-      return menu(this.app, '', [tok('$'), ['Grab', () => ((this.grab = { r: this.r, c: this.c }), (this.kept = this.ed), (this.ed = null))], ...['Min(', 'Max(', 'Mean(', 'Sum('].map(tok)]), true;
+      return menu(this.app, '', [tok('$'), ['Grab', grab], ...['Min(', 'Max(', 'Mean(', 'Sum('].map(tok), ...common(this.app)], { pages: [2, 4, 3] }), true;
     }
     if (a === 'calc') a = 'i:=';
+    // one cell takes 49 characters while it is typed
+    if (this.ed && a.startsWith('i:') && this.ed.row.length >= 49) return true;
     return super.act(a);
   }
   private kept: Editor | null = null;
   private fill(formula: boolean) {
-    const at = 'ABCDE'[this.c] + (this.r + 1);
-    this.app.push(new AskScreen(this.app, {
+    const app = this.app, at = 'ABCDE'[this.c] + (this.r + 1);
+    const go = (row: Row, range: Row) => {
+      const m = /^([A-E])(\d+):([A-E])(\d+)$/.exec(range.join('')), src = row[0] === '=' ? row.slice(1) : row;
+      if (!src.length) throw new CalcError('Syntax');
+      if (!m || +m[2] < 1 || +m[4] > 45 || +m[2] > +m[4] || m[1] > m[3]) throw new CalcError('Range');
+      if (formula) parse(src, { sheet: true });
+      const c0 = m[1].charCodeAt(0), r0 = +m[2], was = { ...app.sheet }, r = this.r, c = this.c;
+      try {
+        for (let j = c0; j <= m[3].charCodeAt(0); j++)
+          for (let i = r0; i <= +m[4]; i++) {
+            const n = String.fromCharCode(j) + i, moved = shiftRefs(src, j - c0, i - r0);
+            delete this.kepts[n];
+            if (formula) app.sheet[n] = ['=', ...moved];
+            else this.o.putRow!(i - 1, j - 65, moved);
+          }
+        if (used(app) > 1700) throw new CalcError('Memory');
+      } catch (e) {
+        app.sheet = was;
+        throw e;
+      }
+      (this.r = r), (this.c = c);
+      app.save();
+    };
+    if (isCW(app)) {
+      let row: Row = [], range: Row = [...at, ':', ...at];
+      return void app.push(new cwApps.FormScreen(app, formula ? 'Fill Formula' : 'Fill Value', [
+        { name: formula ? 'Form' : 'Value', text: formula ? 'Form&nbsp;&nbsp;=' : 'Value&nbsp;:', row: { get: () => row, put: (r) => (row = r) } },
+        { name: 'Range', text: 'Range&nbsp;:', row: { get: () => range, put: (r) => (range = r) } },
+        { name: 'Confirm', run: () => (go(row, range), app.pop()) },
+      ], () => app.pop()));
+    }
+    app.push(new AskScreen(app, {
       head: formula ? 'Fill Formula' : 'Fill Value',
-      fields: [{ label: formula ? 'Formula=' : 'Value&nbsp;&nbsp;:', expr: true, row: [] }, { label: 'Range&nbsp;&nbsp;:', expr: true, row: [...at, ':', ...at] }],
+      fields: [{ label: formula ? 'Form&nbsp;&nbsp;=' : 'Value&nbsp;:', expr: true, row: [] }, { label: 'Range&nbsp;:', expr: true, row: [...at, ':', ...at] }],
       raw: true,
       done: ([row, range]) => {
-        const m = /^([A-E])(\d+):([A-E])(\d+)$/.exec((range as Row).join(''));
-        this.app.pop();
-        const src = (row as Row)[0] === '=' ? (row as Row).slice(1) : (row as Row);
-        if (!m || +m[2] < 1 || +m[4] > 45 || !src.length) return this.app.push(new TextScreen(this.app, errHtml(this.app, 'Range')));
-        const c0 = m[1].charCodeAt(0), r0 = +m[2];
-        for (let c = c0; c <= m[3].charCodeAt(0); c++)
-          for (let r = r0; r <= +m[4]; r++) this.app.sheet[String.fromCharCode(c) + r] = formula ? ['=', ...shiftRefs(src, c - c0, r - r0)] : src;
-        this.app.save();
+        app.pop();
+        try {
+          go(row as Row, range as Row);
+        } catch (e) {
+          if (!(e instanceof CalcError)) throw e;
+          app.push(new TextScreen(app, errHtml(app, e.kind)));
+        }
       },
     }));
   }
 }
+const synt = (): never => {
+  throw new CalcError('Syntax');
+};
 const guardCell = <T>(f: () => T): T | undefined => {
   try {
     return f();
@@ -842,35 +916,17 @@ function shiftRefs(row: Row, dc: number, dr: number): Row {
       out.push(t);
       continue;
     }
-    out.push(row[i - 1] === '$' ? t : 'ABCDE'[Math.min(4, t.charCodeAt(0) - 65 + dc)]);
+    out.push(row[i - 1] === '$' ? t : 'ABCDE'[t.charCodeAt(0) - 65 + dc] ?? '?');
     const lock = row[i + 1] === '$';
     if (lock) out.push('$'), i++;
     let d = '';
     while (/^\d$/.test(String(row[i + 1]))) d += row[++i];
-    out.push(...(d ? String(lock ? +d : +d + dr) : ''));
+    // a cell that would lie outside the sheet
+    const to = lock ? +d : +d + dr;
+    out.push(...(d ? (to < 1 || to > 45 ? '?' : String(to)) : ''));
   }
   return out;
 }
 
-// ── Math Box ──────────────────────────────────────────────────────────────
-function boxMenu(app: App) {
-  const roll = (faces: number, what: string) => () =>
-    menu(app, `${what}: how many?`, [1, 2, 3].map((k): MenuItem => [String(k), () =>
-      app.root(new AskScreen(app, {
-        head: what, fields: [{ label: 'Attempts:', init: cx(num(100)) }], cancel: () => startMode(app, 'box'),
-        done: guardVals(app, ([n]) => {
-          const t = real(n as C).v;
-          if (!Number.isInteger(t) || t < 1 || t > 250) throw new CalcError('Argument');
-          const low = faces === 2 ? 0 : k, high = faces === 2 ? k : 6 * k, c = Array(high - low + 1).fill(0);
-          for (let i = 0; i < t; i++) {
-            let s = 0;
-            for (let j = 0; j < k; j++) s += faces === 2 ? Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 6);
-            c[s - low]++;
-          }
-          app.push(new GridScreen(app, { head: [faces === 2 ? 'Heads' : 'Sum', 'Freq', 'Rel Fr'], rows: () => c.length, label: () => '', get: (r, col) => (col === 0 ? String(low + r) : col === 1 ? String(c[r]) : fmtR(rat(c[r], t), app.set, 'dec')) }));
-        }),
-      }))]));
-  rootMenu(app, 'Math Box', [['Dice Roll', roll(6, 'Dice'), true], ['Coin Toss', roll(2, 'Coins'), true]]);
-}
 export type { M };
 export { fmtM };

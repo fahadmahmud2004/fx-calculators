@@ -82,3 +82,13 @@ test('prime factors and bases', () => {
   assert.equal(m.factorise(360), '2<sup>3</sup>×3<sup>2</sup>×5');
   assert.equal(m.fmtBase(255, 16, 32, false).replace(/^0+/, ''), 'FF');
 });
+
+test('worked examples from the guides', () => {
+  assert.ok(Number.isInteger(value(row('1 0 0 0 Ran#'))));
+  assert.equal(value(row('5 ˣ√( 3 2 )')), 2);
+  const fix3 = { round: (v) => m.rounded(v, { ...m.DEFAULT_SETUP, fmt: { t: 'fix', n: 3 } }) };
+  near(value(row('Rnd( 1 0 ÷ 3 ) × 3'), fix3), 9.999);
+  const line = { ...m.DEFAULT_SETUP, io: 'line' };
+  assert.match(m.fmtR(calc(row('1 ⌟ 1 ⌟ 1 2 3 4 5 6')).re, line), /123457.*123456/);
+  assert.match(m.fmtR(calc(row('1 ⌟ 1 ⌟ 1 2 3 4 5 6 7')).re, line), /1\.00000081/);
+});

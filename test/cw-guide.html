@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;font:11px sans-serif;background:#fff}#o{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#o>div{border:1px solid #999}#o img{width:100%;display:block}.w{position:relative;overflow:hidden}.f{color:#fff;background:#c00;grid-column:1/-1;padding:2px}#stage{position:absolute;left:-3000px;top:0;width:430px}</style><div id=o></div><div id=stage></div><script src=cw-guide-cases.js></script><script src=../casio.js></script><script>
+const KEY={'+':'plus','-':'minus','*':'mul','/':'div','(':'lp',')':'rp','=':'eq',frac:'frac',sqrt:'sqrt',sq:'sq',pow:'pow',e10:'exp',ans:'ans',del:'del',u:'up',d:'down',l:'left',r:'right',ok:'ok',back:'back',ac:'ac',home:'home',set:'settings',tools:'tools',cat:'catalog',fmt:'format',var:'var',func:'func',sh:'shift',x:'x',sin:'sin',cos:'cos',tan:'tan',log:'log',on:'on',pgup:'pgup',pgdn:'pgdn'};
+const plain=h=>{const e=document.createElement('i');e.innerHTML=h;return e.textContent.replace(/\s+/g,' ').trim()};
+const norm=s=>s.replace(/²/g,'2').replace(/³/g,'3').replace(/[\s/]/g,'').replace('‐','−').replace(/[▸▶►]/g,'▸');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+window.LOG=[];
+async function run(from,to){o.innerHTML='';for(let n=from;n<to&&n<CASES.length;n++){stage.innerHTML='';const el=document.createElement('casio-calc');for(const[k,v]of Object.entries({model:'991cw',color:'black',lang:'en',save:'off',sound:'off',width:'430'}))el.setAttribute(k,v);stage.append(el);const a=el.calc.app;await wait(5);
+const bad=m=>{LOG.push(n+': '+m);const d=document.createElement('div');d.className='f';d.textContent=n+': '+m;o.append(d)};
+const press=async id=>{if(!a.keys.has(id))return bad('no key '+id);a.press(id);await wait(8)};
+for(const t of CASES[n].match(/\[[^\]]*\]|\S+/g)){
+ if(t==='~'){await wait(2500);continue}
+ if(t[0]==='['){for(const l of t.slice(1,-1).split(' > ')){const s=a.top;if(!Array.isArray(s.items)){bad(`"${l}": not a menu (${s.constructor.name}) in ${t}`);break}const L=s.items.map(i=>plain(i[0])),i=L.findIndex(q=>norm(q)===norm(l)||norm(q).startsWith(norm(l))&&/[=:]$/.test(l));if(i<0){bad(`no "${l}" in ${t}; has: ${L.join(' | ')}`);break}s.i=i;await press('ok')}continue}
+ if(t[0]==='@'){await wait(30);snap(el,t.slice(1),n);continue}
+ if(KEY[t]){await press(KEY[t]);continue}
+ if(/^[\d.]+$/.test(t)){for(const c of t)await press(c==='.'?'dot':'n'+c);continue}
+ bad('?? '+t)}
+}document.title='done'}
+function snap(el,name,n){const src=el.shadowRoot.querySelector('.calc'),r=el.shadowRoot.querySelector('.lcd').getBoundingClientRect(),b=el.getBoundingClientRect();
+ const box=document.createElement('div');box.innerHTML=`<b>${n} ${name}</b><img src="https://support.casio.com/global/en/calc/manual/fx-570CW_991CW_en/img/images/${name}.png"><div class=w></div>`;o.append(box);
+ const w=box.querySelector('.w'),k=w.clientWidth/r.width;w.style.height=r.height*k+'px';const h=document.createElement('div');h.style.cssText=`position:absolute;width:430px;transform-origin:0 0;transform:scale(${k}) translate(${b.left-r.left}px,${b.top-r.top}px)`;w.append(h);const s=h.attachShadow({mode:'open'});
+ s.innerHTML=el.shadowRoot.querySelector('style').outerHTML;const c=src.cloneNode(true);c.querySelectorAll('.kc,.cclip,.base,.sol,.shine,.c-card').forEach(e=>e.remove());s.append(c)}
+</script>

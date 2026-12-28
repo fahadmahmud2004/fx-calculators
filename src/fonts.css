@@ -9,3 +9,15 @@
 @font-face { font-family: 'CalcCw'; src: url('./font/key-cw.woff2') format('woff2'); }
 @font-face { font-family: 'CalcMath'; src: url('./font/key-math.woff2') format('woff2'); font-style: italic; }
 @font-face { font-family: 'LcdX'; src: url('./font/lcd-math.woff2') format('woff2'); font-display: block; }
+/* the fx-991CW's own letters, dot by dot: scripts/cw-fonts.py */
+@font-face { font-family: 'LcdC'; src: url('./font/lcd-cw.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdCI'; src: url('./font/lcd-cw-it.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdCT'; src: url('./font/lcd-cw-ten.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdCU'; src: url('./font/lcd-cw-sup.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdS'; src: url('./font/lcd-cw-s.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdSI'; src: url('./font/lcd-cw-s-it.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdT'; src: url('./font/lcd-cw-t.woff2') format('woff2'); font-display: block; }
+/* and the fx-991ES PLUS's: scripts/es-fonts.py */
+@font-face { font-family: 'LcdE'; src: url('./font/lcd-es.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdF'; src: url('./font/lcd-es-m.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'LcdG'; src: url('./font/lcd-es-s.woff2') format('woff2'); font-display: block; }

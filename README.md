@@ -113,6 +113,8 @@ npm test
 npm run build
 ```
 
+`test/cw-guide.html` and `test/other-guides.html?991ex`, `?991es`, `?100ms` play the worked examples of CASIO's guides on the calculators in a browser. Open them through a local web server.
+
 The build writes `casio.js` and `casio.html`. It is plain TypeScript with no framework.
 
 | File | Holds |

@@ -42,7 +42,7 @@ const V = (s: string) => `<i class="v">${s}</i>`;
 const LIM = (g: string) => `<span class="kl"><span class="g">${g}</span><span class="ll">${B}${B}</span></span>${BF}`;
 const DDX = `<span class="kf t"><span>d</span><span>d${V('x')}</span></span>${BF}`;
 const INV = (f: string) => `${f}<sup>−1</sup>`;
-const SD = 'S⇔D', ABC = 'a<small>b/c</small>⇔<small>d/c</small>';
+const SD = 'S⇔D', FBC = (x: string, y: string) => `<span class="kf b"><span>${x}</span><span>${y}</span></span>`, ABC = `a${FBC('b', 'c')}⇔${FBC('d', 'c')}`;
 
 const nav = (): Key[] => [K('up', '', 'up', 'Up'), K('left', '', 'left', 'Left'), K('right', '', 'right', 'Right'), K('down', '', 'down', 'Down')];
 const shift = K('shift', '', 'shift', 'Shift', { s: 'SHIFT', tone: 'shift' });
@@ -51,14 +51,13 @@ const on = K('on', '', 'on', 'On', { b: 'ON' });
 
 const integral = K('int', `<span class="gi">∫</span><span class="ll s">${B}${B}</span>${BF}`, 't:int', 'Integral', { s: DDX, sAct: 't:diff', a: ':', aAct: 'i::' });
 const calc = K('calc', 'CALC', 'calc', 'CALC', { s: 'SOLVE', sAct: 'solve', a: '=', aAct: 'i:=' });
-const fracK = K('frac', F(), 't:frac', 'Fraction', { s: BF + F(), sAct: 't:mixed' });
+const fracK = K('frac', F(), 't:frac', 'Fraction', { s: BF + F(B).replace('kf', 'kf h'), sAct: 't:mixed' });
 const sqrtK = K('sqrt', R(), 't:sqrt', 'Square root', { s: R('3'), sAct: 't:cbrt' });
 const sqK = K('sq', `${V('x')}<sup>2</sup>`, 'i:²', 'Square', { s: `${V('x')}<sup>3</sup>`, sAct: 'i:³', b: 'DEC', base: 'b10' });
 const powK = K('pow', `${V('x')}<sup>${BF}</sup>`, 't:pow', 'Power', { s: R(B), sAct: 't:root', b: 'HEX', base: 'b16' });
 const lnK = K('ln', 'ln', 'i:ln(', 'Natural log', { s: `${V('e')}<sup>${BF}</sup>`, sAct: 't:powe', b: 'OCT', base: 'b8' });
 const trigs = (br: string): Key[] =>
   (['sin', 'cos', 'tan'] as const).map((f, i) => K(f, f, `i:${f}${br}`, f, { s: INV(f), sAct: `i:${f}⁻¹${br}`, a: 'DEF'[i], aAct: `i:${'DEF'[i]}`, base: 'DEF'[i] }));
-const FBC = (x: string, y: string) => `<span class="kf b"><span>${x}</span><span>${y}</span></span>`;
 const dmsK = (x: Partial<Key>) => K('dms', '<i class="dm">°<b>,,,</b></i>', 'dms', 'Degrees minutes seconds', { a: 'B', aAct: 'i:B', base: 'B', ...x });
 const mem = K('mem', 'M+', 'm+', 'M plus', { s: 'M−', sAct: 'm-', a: 'M', aAct: 'i:M' });
 const engK = (s = '←', x: Partial<Key> = {}) => K('eng', 'ENG', 'eng', 'Engineering', { s, sAct: 'engl', b: V('i'), ...x });
@@ -85,7 +84,7 @@ const EX: Model = {
     [K('optn', 'OPTN', 'optn', 'Options', { s: 'QR', sAct: 'qr' }), calc, null, null, integral, K('x', V('x'), 'i:X', 'x', { s: LIM('Σ'), sAct: 't:sum' })],
     [fracK, sqrtK, sqK, powK, K('log', `log<sub>${BF}</sub><i class="tq"></i>`, 't:logb', 'Log with base', { s: `10<sup>${BF}</sup>`, sAct: 't:pow10', b: 'BIN', base: 'b2' }), lnK],
     [K('neg', '(−)', 'i:(−)', 'Negative', { s: 'log', sAct: 'i:log(', a: 'A', aAct: 'i:A', base: 'A' }), dmsK({ s: 'FACT', sAct: 'fact' }), K('inv', `${V('x')}<sup>−1</sup>`, 'i:⁻¹', 'Reciprocal', { s: `${V('x')}!`, sAct: 'i:!', a: 'C', aAct: 'i:C', base: 'C' }), ...trigs('(')],
-    [K('sto', 'STO', 'sto', 'Store', { s: 'RECALL', sAct: 'recall' }), engK('<u class="bk">∠</u>←'), K('lp', '(', 'i:(', 'Open bracket', { s: 'Abs', sAct: 't:abs' }), K('rp', ')', 'i:)', 'Close bracket', { s: ',', sAct: 'i:,', a: V('x'), aAct: 'i:X' }), { ...sdK(V('y')), s: `a${FBC('b', 'c')}⇔${FBC('d', 'c')}` }, mem],
+    [K('sto', 'STO', 'sto', 'Store', { s: 'RECALL', sAct: 'recall' }), engK('<u class="bk">∠</u>←'), K('lp', '(', 'i:(', 'Open bracket', { s: 'Abs', sAct: 't:abs' }), K('rp', ')', 'i:)', 'Close bracket', { s: ',', sAct: 'i:,', a: V('x'), aAct: 'i:X' }), { ...sdK(V('y')) }, mem],
   ],
   num: [
     [D(7, { s: 'CONST', sAct: 'const' }), D(8, { s: 'CONV', sAct: 'conv' }), D(9, { s: 'RESET', sAct: 'reset' }), { ...del, a: 'UNDO', aAct: 'undo' }, ac],
@@ -95,16 +94,27 @@ const EX: Model = {
   ],
 };
 
+// Pictures on the fx-991CW keys, measured on its guide and on a photo. The box is the whole key top, 40 wide.
+const pic = (inner: string, x = '') => `<svg class="ki${x}" viewBox="0 0 40 40">${inner}</svg>`;
+// pressed into the plastic of the black and the gold keys: a dark line with light on its lower edge
+const cut = (d: string, w = 1.7) => pic(`<g stroke-width="${w}"><path class="lit" d="${d}" transform="translate(0 .7)"/><path d="${d}"/></g>`);
+const bar = (y: number, x: number) => `M9.800 ${y}H30.200M${x - 0.8} ${y - 1.1}h1.600M${x - 0.8} ${y + 1.1}h1.600`;
 const ICON = {
-  power: '<svg viewBox="0 0 24 24"><path d="M12 3v8M7 6.3a7.5 7.5 0 1 0 10 0"/></svg>',
-  home: '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 9.5V20h4v-5h4v5h4V9.5"/></svg>',
-  set: '<svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/><circle cx="9" cy="8" r="2.4" class="fill"/><circle cx="15" cy="16" r="2.4" class="fill"/></svg>',
-  back: '<svg viewBox="0 0 24 24"><path d="M9 4 4 9l5 5M4 9h10a5.5 5.5 0 0 1 0 11H9"/></svg>',
-  shift: '<svg viewBox="0 0 24 24"><path d="M12 3.5 4.5 12H9v8h6v-8h4.500z"/></svg>',
-  vars: `<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1.500"/><path d="M5 9h5M5 15h5M8 7l2 2-2 2M7 13l-2 2 2 2M14 9.500l5 5M19 9.500l-5 5"/></svg>`,
-  book: '<svg viewBox="0 0 24 24"><path d="M12 6.500C9.500 4.700 6 4.500 3 5.200V18c3-.7 6.500-.5 9 1.300 2.500-1.800 6-2 9-1.300V5.200c-3-.7-6.500-.5-9 1.300zM12 6.500V19"/></svg>',
-  del: '<svg viewBox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM11.500 9l6 6M17.500 9l-6 6"/></svg>',
+  home: cut('M10.800 17.300 20 10.200 29.200 17.300V27.500H10.800z', 2),
+  set: cut(bar(12.8, 23) + bar(20, 17) + bar(27.2, 23), 2.3),
+  back: cut('M17.500 10.200 10.500 15 17.500 19.800zM17.500 15H24.500A6.400 6.400 0 0 1 24.500 27.800H11.500', 2),
+  shift: cut('M20 8 11.800 18.200H15.800V30.500H24.200V18.200H28.200z', 1.1),
+  up: cut('M14.500 24.500 20 14.500 25.500 24.500', 2), down: cut('M14.500 15.500 20 25.500 25.500 15.500', 2),
+  left: cut('M24.500 14.500 14.500 20 24.500 25.500', 2), right: cut('M15.500 14.500 25.500 20 15.500 25.500', 2),
+  pgup: cut('M12.500 20 20 13 27.500 20M12.500 27.500 20 20.500 27.500 27.500', 2), pgdn: cut('M12.500 12.500 20 19.500 27.500 12.500M12.500 20 20 27 27.500 20', 2),
+  vars: pic('<g stroke-width="1.7"><path d="M5.200 16H13.500M10.500 13 13.700 16 10.500 19M13.700 25H5.400M8.400 22 5.200 25 8.400 28"/><path d="M17.800 14.500V11.800H33.800V28.400H17.800V25.700" stroke-linejoin="miter" stroke-linecap="butt"/></g><text class="m" x="25.700" y="24.800" font-size="16">x</text>'),
+  func: pic('<text x="11.600" y="26.500" font-size="21">f</text><text x="17.700" y="25.700" font-size="13">(</text><text class="m" x="25" y="25.300" font-size="14.500">x</text><text x="32.200" y="25.700" font-size="13">)</text>'),
+  book: pic('<path stroke-width="2" d="M20 17.300 8.300 13.300V25.200L20 29.200 31.700 25.200V13.300zV29.200"/>'),
+  dots: pic('<g stroke-width="1.700"><circle cx="10.400" cy="20" r="3.300"/><circle cx="20" cy="20" r="3.300"/><circle cx="29.600" cy="20" r="3.300"/></g>'),
+  del: pic('<path class="fill" stroke-width=".8" d="M7 20 14.200 11.700H32V28.300H14.200z"/><path class="hole" stroke-width="1.900" stroke-linecap="butt" d="M18.300 15.800 26.700 24.200M26.700 15.800 18.300 24.200"/>'),
+  format: pic('<text x="20" y="24" font-size="11.300" textLength="33" lengthAdjust="spacingAndGlyphs">FORMAT</text><g stroke-width="1.500" stroke-linecap="butt"><path d="M10.500 12.700Q19 5.800 28.200 10.300M29.500 27.700Q21 34.600 11.800 30.100"/><path class="fill" stroke-width=".3" d="M31.300 12.400 26.600 12.700 28.900 7.900zM8.700 28 13.400 27.700 11.100 32.500z"/></g>'),
 };
+const cwNav = (['up', 'left', 'right', 'down'] as const).map((id, i) => ({ ...nav()[i], cap: ICON[id], sAct: { left: 'prev', right: 'next' }[id as string] }));
 const CW: Model = {
   id: '991cw', name: 'fx-991CW', series: 'CLASSWIZ',
   editions: [
@@ -113,9 +123,9 @@ const CW: Model = {
   ],
   top: [
     K('on', '<i class="tick"></i>', 'on', 'On', { b: 'ON' }), K('home', ICON.home, 'menu', 'Home', { b: 'HOME' }), K('settings', ICON.set, 'setup', 'Settings', { b: 'SETTINGS' }), K('back', ICON.back, 'back', 'Back'),
-    ...nav(), K('ok', 'OK', 'eq', 'OK'), K('pgup', '', 'pgup', 'Page up'), K('pgdn', '', 'pgdn', 'Page down'),
-    K('shift', ICON.shift, 'shift', 'Shift', { s: 'SHIFT', tone: 'shift' }), K('var', ICON.vars, 'recall', 'Variables', { b: 'VARIABLE' }), K('func', `${V('f')}(${V('x')})`, 'func', 'Functions', { b: 'FUNCTION' }),
-    K('catalog', ICON.book, 'catalog', 'Catalog', { b: 'CATALOG' }), K('tools', '<i class="ooo"><i></i><i></i><i></i></i>', 'optn', 'Tools', { b: 'TOOLS' }),
+    ...cwNav, K('ok', 'OK', 'eq', 'OK'), K('pgup', ICON.pgup, 'pgup', 'Page up'), K('pgdn', ICON.pgdn, 'pgdn', 'Page down'),
+    K('shift', ICON.shift, 'shift', 'Shift', { s: 'SHIFT', tone: 'shift' }), K('var', ICON.vars, 'recall', 'Variables', { b: 'VARIABLE' }), K('func', ICON.func, 'func', 'Functions', { b: 'FUNCTION' }),
+    K('catalog', ICON.book, 'catalog', 'Catalog', { b: 'CATALOG' }), K('tools', ICON.dots, 'optn', 'Tools', { b: 'TOOLS' }),
   ],
   sci: [
     [K('x', V('x'), 'i:X', 'x', { s: 'QR', sAct: 'qr' }), fracK, { ...sqrtK, s: R(B), sAct: 't:root' }, K('pow', `${BF}<sup>${B}</sup>`, 't:pow', 'Power', { s: `${BF}<sup>−1</sup>`, sAct: 'i:⁻¹' }), K('sq', `${BF}<sup>2</sup>`, 'i:²', 'Square', { s: 'log', sAct: 'i:log(' }), K('log', `log<sub>${BF}</sub><i class="tq"></i>`, 't:logb', 'Log with base', { s: 'ln', sAct: 'i:ln(' })],
@@ -125,7 +135,7 @@ const CW: Model = {
     [D(7, { s: V('π'), sAct: 'i:π' }), D(8, { s: V('e'), sAct: 'i:e' }), D(9, { s: V('i'), sAct: 'i:i' }), { ...del, cap: ICON.del, tone: undefined }, { ...ac, tone: undefined }],
     [D(4, { s: 'A', sAct: 'i:A' }), D(5, { s: 'B', sAct: 'i:B' }), D(6, { s: 'C', sAct: 'i:C' }), K('mul', '×', 'i:×', 'Multiply'), K('div', '÷', 'i:÷', 'Divide')],
     [D(1, { s: 'D', sAct: 'i:D' }), D(2, { s: 'E', sAct: 'i:E' }), D(3, { s: 'F', sAct: 'i:F' }), K('plus', '+', 'i:+', 'Plus', { s: '° ′ ″', sAct: 'dms' }), K('minus', '−', 'i:−', 'Minus', { s: '(−)', sAct: 'i:(−)' })],
-    [D(0, { s: V('x'), sAct: 'i:X' }), K('dot', '•', 'i:.', 'Point', { s: V('y'), sAct: 'i:Y' }), K('exp', `×10<sup>${BF}</sup>`, 'i:×₁₀', 'Times ten to the power', { s: V('z'), sAct: 'i:Z' }), K('format', '<span class="fm"><svg viewBox="0 0 40 40"><path d="M9 12.500A13.500 13.500 0 0 1 31 12M31.500 6.500V12.500H25.500M31 27.500A13.500 13.500 0 0 1 9 28M8.500 33.500V27.500H14.500"/></svg>FORMAT</span>', 'format', 'Format'), K('eq', 'EXE', 'eq', 'Execute', { s: '≈', sAct: 'approx' })],
+    [D(0, { s: V('x'), sAct: 'i:X' }), K('dot', '•', 'i:.', 'Point', { s: V('y'), sAct: 'i:Y' }), K('exp', `×10<sup>${BF}</sup>`, 'i:×₁₀', 'Times ten to the power', { s: V('z'), sAct: 'i:Z' }), K('format', ICON.format, 'format', 'Format'), K('eq', 'EXE', 'eq', 'Execute', { s: '≈', sAct: 'approx' })],
   ],
 };
 
@@ -162,16 +172,16 @@ const MS: Model = {
   ],
   top: [shift, alpha, ...nav().map((k) => (k.id === 'up' ? { ...k, sAct: 'copy' } : k)), K('menu', '', 'menu', 'Mode', { b: 'MODE', s: 'CLR', sAct: 'reset' }), on],
   sci: [
-    [calc, K('int', '<span class="gi">∫</span>dx', 'i:∫(', 'Integral', { s: 'd/dx', sAct: 'i:d/dx(', a: ':', aAct: 'i::' }), null, null, K('inv', `${V('x')}<sup>−1</sup>`, 'i:⁻¹', 'Reciprocal', { s: `${V('x')}!`, sAct: 'i:!', b: 'LOGIC', base: 'logic' }), K('cube', `${V('x')}<sup>3</sup>`, 'i:³', 'Cube', { s: '∛', sAct: 'i:∛ ' })],
-    [K('frac', 'a<small>b/c</small>', 'i:⌟', 'Fraction', { s: 'd/c', sAct: 'mixed' }), K('sqrt', '√', 'i:√ ', 'Square root'), { ...sqK, s: undefined, sAct: undefined }, K('pow', '^', 'i:^', 'Power', { s: `<sup>${V('x')}</sup>√`, sAct: 'i:ˣ√', b: 'HEX', base: 'b16' }), K('log', 'log', 'i:log ', 'Log', { s: `10<sup>${V('x')}</sup>`, sAct: 'i:10^ ', b: 'BIN', base: 'b2' }), K('ln', 'ln', 'i:ln ', 'Natural log', { s: `${V('e')}<sup>${V('x')}</sup>`, sAct: 'i:e^ ', b: 'OCT', base: 'b8' })],
+    [calc, K('int', '<span class="gi">∫</span>dx', 'i:∫(', 'Integral', { s: 'd/dx', sAct: 'i:d/dx(', a: ':', aAct: 'i::' }), null, null, K('inv', `${V('x')}<sup>−1</sup>`, 'i:⁻¹', 'Reciprocal', { s: `${V('x')}!`, sAct: 'i:!', b: 'LOGIC', base: 'logic' }), K('cube', `${V('x')}<sup>3</sup>`, 'i:³', 'Cube', { s: '<sup>3</sup>√', sAct: 'i:∛ ' })],
+    [K('frac', 'a<small>b/c</small>', 'i:⌟', 'Fraction', { s: 'd/c', sAct: 'mixed' }), K('sqrt', '√', 'i:√ ', 'Square root'), { ...sqK, s: undefined, sAct: undefined }, K('pow', '^', 'i:^', 'Power', { s: `<sup>${V('x')}</sup>√`, sAct: 'i:ˣ√', b: 'HEX', base: 'b16' }), K('log', 'log', 'i:log ', 'Log', { s: `10<sup>${V('x')}</sup>`, sAct: 'i:10^ ', b: 'BIN', base: 'b2' }), K('ln', 'ln', 'i:ln ', 'Natural log', { s: `${V('e')}<sup>${V('x')}</sup>`, sAct: 'i:e^ ', b: 'OCT', base: 'b8', a: V('e'), aAct: 'i:e' })],
     [K('neg', '(−)', 'i:(−)', 'Negative', { s: '∠', sAct: 'i:∠', a: 'A', aAct: 'i:A', base: 'A' }), dmsK({ s: '←', sAct: 'dms' }), hyp, ...trigs(' ')],
     [K('sto', 'RCL', 'rcl', 'Recall', { s: 'STO', sAct: 'sto' }), engK(), K('lp', '(', 'i:(', 'Open bracket', { u: 'arg', sAct: 'i:Arg ' }), K('rp', ')', 'i:)', 'Close bracket', { a: 'X', aAct: 'i:X', u: 'Abs', sAct: 'i:Abs ' }), K('comma', ',', 'i:,', 'Comma', { s: ';', sAct: 'i:;', a: 'Y', aAct: 'i:Y', u: 'Conjg' }), { ...mem, u: 'DT CL' }],
   ],
   num: [
     [D(7, { s: 'M', sAct: 'ms7' }), D(8, { s: 'G', sAct: 'ms8' }), D(9, { s: 'T', sAct: 'ms9' }), del, ac],
-    [D(4, { s: 'μ', sAct: 'ms4' }), D(5, { s: 'm', sAct: 'ms5' }), D(6, { s: 'k', sAct: 'ms6' }), mulK, divK],
+    [D(4, { s: V('μ'), sAct: 'ms4' }), D(5, { s: 'm', sAct: 'ms5' }), D(6, { s: 'k', sAct: 'ms6' }), mulK, divK],
     [D(1, { s: 'S-SUM', b: 'f', sAct: 'ms1' }), D(2, { s: 'S-VAR', b: 'p', sAct: 'ms2' }), D(3, { s: 'DISTR', b: 'n', sAct: 'ms3' }), { ...plus, s: 'Pol(', b: '▸r∠θ' }, { ...minus, s: 'Rec(', b: '▸a+bi' }],
-    [zero, { ...dotK, a: undefined, aAct: undefined }, { ...expK, a: undefined, aAct: undefined }, esAns, { ...eq, s: '%', sAct: 'pct', b: 'Re⇔Im' }],
+    [{ ...zero, sAct: 'i:Rnd' }, { ...dotK, a: undefined, aAct: undefined }, { ...expK, a: undefined, aAct: undefined }, esAns, { ...eq, s: '%', sAct: 'pct', b: 'Re⇔Im' }],
   ],
 };
 export const MODELS: Record<ModelId, Model> = { '991ex': EX, '991cw': CW, '991es': ES, '100ms': MS };

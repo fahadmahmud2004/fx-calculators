@@ -328,6 +328,7 @@ export function evalBase(row: string[], base: Base, vars: Record<string, number>
       else if (i < row.length) synt();
       return t === '(' ? v : t === 'Not(' ? ~v : wrap(-v);
     }
+    if (t === 'Not ' || t === 'Neg ') return i++, t === 'Not ' ? ~unary() : wrap(-unary());
     if (t === 'Ans' || t === 'M' || t === 'X' || t === 'Y') return i++, Math.trunc(vars[t] ?? 0);
     let b: number = base;
     if (t?.startsWith('b:')) (b = { d: 10, h: 16, b: 2, o: 8 }[t.slice(2) as 'd']), i++;

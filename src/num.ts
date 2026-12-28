@@ -2,7 +2,7 @@
 // while it is still known, its exact form: a sum of (n/d)·√s·π^p terms. That is
 // what lets 1/3 + 1/6 come out as 1/2 and sin 60 as √3/2, never by guessing.
 
-export type ErrKind = 'Insufficient MEM' | 'Math' | 'Syntax' | 'Argument' | 'Dimension' | 'Variable' | 'Cannot Solve' | 'Range' | 'Undefined' | 'Circular';
+export type ErrKind = 'Insufficient MEM' | 'Math' | 'Syntax' | 'Argument' | 'Dimension' | 'Variable' | 'Cannot Solve' | 'Range' | 'Undefined' | 'Circular' | 'Memory';
 export class CalcError extends Error {
   constructor(public kind: ErrKind, public pos?: number) {
     super(kind);

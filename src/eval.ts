@@ -28,9 +28,15 @@ export type Node =
   | { t: 'set'; n: string; a: Node };
 
 export interface Env {
+  /** the functions being worked out just now: f, g or both */
+  busy?: string;
   /** CODATA year of the constants */
   year?: number;
   angle: Angle;
+  /** the 100MS gives P( Q( R( with five decimals too */
+  p5?: boolean;
+  /** rounds as the display does, for Rnd( */
+  round?: (v: number) => number;
   complex?: boolean;
   vars: Record<string, C>;
   mats: Record<string, M | undefined>;
@@ -60,8 +66,15 @@ const isMat = (s: string) => /^(Mat|Vct)/.test(s);
 const isPrefix = (s: Item): boolean => typeof s === 'string' && s.length > 1 && s.endsWith(' ');
 const isFn = (s: Item): boolean => typeof s === 'string' && s.endsWith('(') && s.length > 1;
 
+/** where in the typed row each part ends: an error points there */
+const ENDS = new WeakMap<Node, number>();
 class Parser {
   i = 0;
+  deep = false;
+  private end(n: Node): Node {
+    if (!this.deep) ENDS.set(n, this.i);
+    return n;
+  }
   /** operands after ÷ with an omitted ×, which the ClassWiz puts in brackets */
   wraps: [from: number, to: number][] = [];
   constructor(private r: Row, private env: { sheet?: boolean; stat?: unknown }) {}
@@ -76,6 +89,7 @@ class Parser {
   sub(row: Row): Node {
     if (!row.length) synt();
     const p = new Parser(row, this.env);
+    p.deep = true;
     const n = p.expr();
     if (p.i < row.length) synt(p.i);
     return n;
@@ -99,7 +113,7 @@ class Parser {
     while (typeof this.cur === 'string' && ops.includes(this.cur)) {
       const op = this.cur;
       this.i++;
-      a = { t: 'bin', op, a, b: next() };
+      a = this.end({ t: 'bin', op, a, b: next() });
     }
     return a;
   }
@@ -118,7 +132,7 @@ class Parser {
   starts(x: Item | undefined): boolean {
     if (x === undefined) return false;
     if (typeof x !== 'string') return x.k !== 'pow';
-    return /^[\d.(]/.test(x) || isFn(x) || isPrefix(x) || VARS.includes(x) || isMat(x) || x === 'π' || x === 'e' || x === 'i' || x === 'x'
+    return /^[\d.(]/.test(x) || (isFn(x) && x !== 'ˣ√(') || isPrefix(x) || VARS.includes(x) || isMat(x) || x === 'π' || x === 'e' || x === 'i' || x === 'x' || x === 'Rnd' || x === 'Ran#'
       || x.startsWith('k:') || (x.startsWith('s:') && !POST.has(x));
   }
   implicit(inPrefix = false): Node {
@@ -129,13 +143,16 @@ class Parser {
   unary(): Node {
     if (this.cur === '−' || this.cur === '(−)') {
       this.i++;
-      return { t: 'un', op: '−', a: this.unary() };
+      const start = this.i, n = this.unary();
+      // −31°C▸°F and −130x̂ take the sign with the number
+      if (n.t === 'post' && /^(cv:|s:)/.test(n.op) && this.r.slice(start, this.i - 1).every((x) => typeof x === 'string' && /^[\d.]$/.test(x))) return { ...n, a: { t: 'un', op: '−', a: n.a } };
+      return { t: 'un', op: '−', a: n };
     }
     if (this.cur === '+') {
       this.i++;
       return this.unary();
     }
-    return this.postfix(this.primary());
+    return this.end(this.postfix(this.end(this.primary())));
   }
   postfix(a: Node): Node {
     for (;;) {
@@ -151,6 +168,9 @@ class Parser {
       } else if (x === '^(') {
         this.i++;
         a = { t: 'bin', op: '^', a, b: this.args(1)[0] };
+      } else if (x === 'ˣ√(') {
+        this.i++;
+        a = { t: 'fn', n: 'root', a: [a, this.args(1)[0]] };
       } else if (x === '^' || x === 'ˣ√') {
         this.i++;
         const s = this.cur === '−' || this.cur === '(−)';
@@ -233,6 +253,7 @@ class Parser {
     this.i++;
     if (isMat(x)) return { t: 'mat', n: x };
     if (VARS.includes(x) || x === 'π' || x === 'e' || x === 'i' || x === 'x') return { t: 'var', n: x === 'x' ? 'X' : x };
+    if (x === 'Rnd') return { t: 'fn', n: 'Rnd', a: [{ t: 'var', n: 'Ans' }] };
     if (x === 'Ran#') return { t: 'fn', n: 'Ran#', a: [] };
     if (x.startsWith('k:')) return { t: 'lit', v: cx(num(constValue(x.slice(2), (this.env as Env).year))) };
     if (x.startsWith('s:')) return { t: 'stat', n: x.slice(2) };
@@ -468,6 +489,14 @@ const lnOf = (a: R): R => (a.v > 0 ? snap(Math.log(a.v)) : mathErr());
 const roundTo10 = (v: number) => Number(v.toPrecision(10));
 
 export function run(n: Node, env: Env): V {
+  try {
+    return work(n, env);
+  } catch (e) {
+    if (e instanceof CalcError && e.pos === undefined) e.pos = ENDS.get(n);
+    throw e;
+  }
+}
+function work(n: Node, env: Env): V {
   switch (n.t) {
     case 'lit': return n.v;
     case 'var':
@@ -597,10 +626,10 @@ function call(name: string, args: Node[], env: Env): V {
   }
   if (name === 'f' || name === 'g') {
     const def = env[name];
-    if (!def) return bad('Undefined');
+    if (!def) return bad(env.busy?.includes(name) ? 'Circular' : 'Undefined');
     const v = scalar(run(args[0], env));
     // f and g may use each other, never themselves
-    return run(def, { ...env, vars: { ...env.vars, X: v }, [name]: undefined });
+    return run(def, { ...env, vars: { ...env.vars, X: v }, [name]: undefined, busy: (env.busy ?? '') + name });
   }
   const vals = args.map((a) => run(a, env));
   const a0 = vals[0];
@@ -654,7 +683,7 @@ function call(name: string, args: Node[], env: Env): V {
       const p = polar(x, y, env.angle);
       return { t: 'p', a: p.re, b: p.im, names: env.year === 2006 ? ['X', 'Y'] : ['x', 'y'] };
     }
-    case 'Rnd': return cx(literalOf(roundTo10(x.v)));
+    case 'Rnd': return cx(literalOf((env.round ?? roundTo10)(x.v)));
     case 'Int': return cx(num(Math.trunc(x.v)));
     case 'Intg': return cx(num(Math.floor(x.v)));
     case 'GCD': case 'LCM': {
@@ -666,9 +695,11 @@ function call(name: string, args: Node[], env: Env): V {
       if (!isInt(x) || !isInt(y) || x.v >= y.v) mathErr();
       return cx(num(x.v + Math.floor(Math.random() * (y.v - x.v + 1))));
     case 'Identity': return isInt(x) && x.v >= 1 && x.v <= 4 ? identity(x.v) : (bad('Dimension') as never);
-    case 'P': return cx(num(normCdf(x.v)));
-    case 'Q': return cx(num(Math.abs(normCdf(x.v) - 0.5)));
-    case 'R': return cx(num(normCdf(-x.v)));
+    // the ClassWiz gives these to five places
+    case 'P': case 'Q': case 'R': {
+      const p = name === 'P' ? normCdf(x.v) : name === 'Q' ? Math.abs(normCdf(x.v) - 0.5) : normCdf(-x.v);
+      return cx(num(env.year === 2010 || env.year === 2018 || env.p5 ? Number(p.toFixed(5)) : p));
+    }
   }
   if (HYP[name]) return cx(Number.isFinite(HYP[name](x.v)) ? snap(HYP[name](x.v)) : mathErr());
   return synt();
