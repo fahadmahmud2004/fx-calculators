@@ -2,7 +2,9 @@
 
 **The scientific calculators students actually carry, working in the browser.**
 
-fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS, drawn key by key and set up to work like the real ones. One file, two lines of HTML, no server.
+fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS, drawn key by key and set up to work like the real ones. One file, a few lines of HTML, no server.
+
+Made by **Fahad Mahmud**, [Freaking Waves](https://freakingwaves.com). Free for everyone. If it helps you, give the repository a star and [keep the credit line](#credit-and-licence) where you use it.
 
 [বাংলায় পড়ো](README.bn.md)
 
@@ -13,9 +15,10 @@ fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS, drawn key by key and set up to w
 ```html
 <script src="https://cdn.jsdelivr.net/gh/fahadmahmud2004/fx-calculators@1/casio.js" defer></script>
 <casio-calc model="991ex" color="black" lang="en"></casio-calc>
+<p>Calculator by <a href="https://github.com/fahadmahmud2004/fx-calculators">Fahad Mahmud, Freaking Waves</a></p>
 ```
 
-That is the whole setup. You can also download [`casio.js`](casio.js) and host it yourself.
+That is the whole setup. The last line is the credit, please leave it visible. You can also download [`casio.js`](casio.js) and host it yourself.
 
 To try every model first, clone the repository and open `index.html`. It shows each calculator live and writes the embed code for you.
 
@@ -66,7 +69,7 @@ To try every model first, clone the repository and open `index.html`. It shows e
 
 ### Covers
 
-![The slide covers of the four models](docs/covers.jpg)
+![The slide covers of the four models, with both editions of the fx-991ES PLUS and fx-100MS](docs/covers.jpg)
 
 ## Settings
 
@@ -128,11 +131,15 @@ Found an answer or a key that differs from the real machine? Open an issue with 
 
 Made by **Fahad Mahmud**, [Freaking Waves](https://freakingwaves.com).
 
-Free to use, change and share, also commercially, under the [Apache License 2.0](LICENSE). If you pass it on, in original or changed form, keep the copyright notice and the [NOTICE](NOTICE) file. On a public page, a visible line is appreciated:
+Free to use, change and share, also commercially, under the [Apache License 2.0](LICENSE). If you pass it on, in original or changed form, keep the copyright notice and the [NOTICE](NOTICE) file. Removing the author's name from the files, or passing the work off as your own, is not allowed.
+
+When you put it on a website, in an app or in a video, please also show this line where people can see it:
 
 ```html
-Calculator by <a href="https://github.com/fahadmahmud2004/fx-calculators">Fahad Mahmud, Freaking Waves</a>
+<p>Calculator by <a href="https://github.com/fahadmahmud2004/fx-calculators">Fahad Mahmud, Freaking Waves</a></p>
 ```
+
+Writing about it? Use the "Cite this repository" button on GitHub.
 
 Fonts and the QR code library have their own licences, in [THIRD_PARTY.md](THIRD_PARTY.md).
 

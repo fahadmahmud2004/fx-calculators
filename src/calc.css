@@ -78,18 +78,19 @@
 .gl { flex: none; text-align: right; font-size: calc(5.4*var(--u)); min-height: calc(6.2*var(--u)); white-space: nowrap; overflow: auto hidden; scrollbar-width: none; } .gt { font-size: calc(4*var(--u)); }
 /* hi-res */
 /* fx-991EX and CW: a 192 x 72 dot display. 1 dot = calc(0.423*var(--u)), letters 16 dots tall. */
-.hi .lcd { font-family: LcdA, LCD, monospace; --px: calc(0.423*var(--u)); }
+.hi .lcd { font-family: LcdA, LCD, monospace; --px: calc(0.4062*var(--u)); }
 .hi .ind { position: relative; height: calc(3.4*var(--u)); padding: 0; border: 0; gap: 0; } .hi .ind > * { position: absolute; top: calc(0.3*var(--u)); }
 .hi .ind .bxd { width: calc(2.9*var(--u)); height: calc(2.9*var(--u)); border-radius: calc(0.1*var(--u)); font: 700 calc(2.5*var(--u))/1 Arimo, Arial, sans-serif; }
 .hi .scr { padding: 0 calc(0.5*var(--u)); font-size: calc(6.77*var(--u)); line-height: 1; }
 .hi .ex { line-height: 1; min-height: calc(6.77*var(--u)); padding-top: calc(0.1*var(--u)); } .hi .ex.sm { font-size: calc(6.77*var(--u)); } .hi .ex.dim { font-size: calc(6.77*var(--u)); } .hi .an { line-height: 1; } .hi .an .lb { font-size: 1em; }
 .hi .xt { font-size: calc(6.77*var(--u)); text-align: left; }
-.hi .cur { width: calc(0.42*var(--u)); height: calc(6.2*var(--u)); vertical-align: -.2em; margin: 0 calc(-0.21*var(--u)); }
+/* from a photo: the cursor is a bar 3 dots wide and 13 tall; it takes no room in the line */
+.hi .cur { width: calc(3*var(--px)); height: calc(13*var(--px)); vertical-align: calc(-1*var(--px)); margin: 0 calc(-3*var(--px)) 0 0; }
 .hi .lcd .fr { font-size: 1em; line-height: 1; margin: 0 calc(0.4*var(--u)); } .hi .lcd .fr > span { padding: 0 calc(0.4*var(--u)); } .hi .lcd .fr > span + span { border-top: calc(0.42*var(--u)) solid; padding-top: calc(0.2*var(--u)); } .hi .lcd .fr .fr, .hi .lcd sup .fr, .hi .lcd .lim .fr { font-family: LcdB, LCD; font-size: calc(4.23*var(--u)); }
 .hi .lcd sup, .hi .lcd sub { font-family: LcdB, LCD; font-size: calc(4.23*var(--u)); line-height: 1; } .hi .lcd sup { vertical-align: calc(3.2*var(--u)); } .hi .lcd sub { vertical-align: calc(-0.9*var(--u)); } .hi .lcd sup.pw { vertical-align: calc(3.2*var(--u)); } .hi .lcd sup sup { font-size: calc(3.4*var(--u)); vertical-align: calc(1.6*var(--u)); }
-.hi .lcd i.v { font-family: LcdA, serif; font-style: italic; font-size: 1em; font-weight: 400; -webkit-text-stroke: calc(0.1*var(--u)); } .hi .lcd i.im { font-family: LcdA, serif; font-style: italic; }
+.hi .lcd :is(i.v, i.im) { font-family: LcdX, LcdA, serif; font-style: normal; font-size: 1em; font-weight: 400; } .hi .lcd :is(sup, sub, .lim, .at, .cv, .gw, .fr .fr) :is(i.v, i.im), .hi .ind i.im { font-family: LcdB, LCD; }
 .hi .x10 { font-family: LcdB, LCD; font-size: calc(4.23*var(--u)); letter-spacing: calc(-0.3*var(--u)); } .hi .k { font-weight: 400; } .hi .cv { font-family: LcdB, LCD; font-size: calc(4.23*var(--u)); }
-.hi .bx { border: calc(0.3*var(--u)) solid; width: calc(3*var(--u)); min-width: 0; height: calc(4.6*var(--u)); vertical-align: calc(-0.3*var(--u)); opacity: 1; } .hi .bx .cur { height: calc(3.8*var(--u)); vertical-align: top; } .hi sup .bx, .hi .lim .bx { width: calc(2.2*var(--u)); height: calc(3*var(--u)); min-width: 0; } .hi sup .cur, .hi .lim .cur { height: calc(3.4*var(--u)); }
+.hi .bx { box-sizing: border-box; position: relative; border: var(--px) solid; width: calc(11*var(--px)); min-width: 0; height: calc(13*var(--px)); vertical-align: calc(-1*var(--px)); opacity: 1; }  .hi :is(sup, sub, .lim, .at, .ri, .fr .fr) .bx { width: calc(5*var(--px)); height: calc(9*var(--px)); } .hi :is(sup, sub, .lim, .at, .ri, .fr .fr) .cur { width: calc(2*var(--px)); margin-right: calc(-2*var(--px)); height: calc(9*var(--px)); } .hi .bx .cur { position: absolute; left: calc(-1*var(--px)); top: calc(-1*var(--px)); }
 .hi .rb { border-top: calc(0.42*var(--u)) solid; padding: calc(0.3*var(--u)) calc(0.4*var(--u)) 0 calc(0.2*var(--u)); } .hi .rt .rs { width: calc(3*var(--u)); } .hi .lcd .rs { stroke-width: calc(0.42*var(--u)); } .hi .ri { font: 400 calc(4.23*var(--u))/1 LcdB, LCD; margin-right: calc(-1.4*var(--u)); min-width: calc(2.4*var(--u)); }
 .hi .lim { font-family: LcdB, LCD; font-size: calc(4.23*var(--u)); line-height: .95; margin-right: calc(0.4*var(--u)); } .hi .lim .big { font: 400 calc(8.6*var(--u))/.86 LcdA, LCD; } .hi .at { font: 400 calc(4.23*var(--u))/1 LcdB, LCD; border-left: calc(0.42*var(--u)) solid; vertical-align: calc(-1.7*var(--u)); padding: calc(3*var(--u)) 0 0 calc(0.4*var(--u)); } .hi .lcd .fr.sm { font-size: 1em; }
 .hi .ab { border-width: 0 calc(0.42*var(--u)); padding: 0 calc(0.5*var(--u)); } .hi .sp { width: .3em; }
@@ -175,7 +176,7 @@
 .second { --metal: conic-gradient(from 25deg, #6d6d6f, #d9d9da 9%, #8b8b8d 20%, #59595b 30%, #c3c3c5 43%, #747476 52%, #dededf 60%, #8a8a8c 71%, #555557 81%, #bdbdbf 92%, #6d6d6f); }
 
 /* ── fx-100MS, first edition ── */
-.m-100ms.classic { --cv: #474b51; --plate: #e6e9eb; --lt: #e4e7ea; --ls: #d29a45; --la: #dd6f78; --lb: #55b3a6; --lb2: #a8c4f0; --hk: #8fb0ea; --lcd: #b9c8c1; --lcd2: #a9bab5; --tg: calc(0.9*var(--u)); --wl: .08; }
+.m-100ms.classic { --cv: #2c313a; --plate: #e6e9eb; --lt: #e4e7ea; --ls: #d29a45; --la: #dd6f78; --lb: #55b3a6; --lb2: #a8c4f0; --hk: #8fb0ea; --lcd: #b9c8c1; --lcd2: #a9bab5; --tg: calc(0.9*var(--u)); --wl: .08; }
 .m-100ms.classic .sk { --ct: #f1f3f4; --e1: #7c8287; --e2: #15181a; --e3: #050607; --c1: #23282b; --c2: #14181a; --hl: .26; --r: calc(1.5*var(--u)); }
 .m-100ms.classic .nk { --ct: #fff; --e1: #c5c5c9; --e2: #5e5e64; --e3: #26272a; --c1: #8f8f95; --c2: #808086; --hl: .5; --r: calc(2.1*var(--u)); }
 .m-100ms.classic .nk.del { --e1: #ec9a98; --e2: #81302f; --e3: #3a1616; --c1: #cb5e5c; --c2: #b94f4e; }
@@ -396,3 +397,9 @@
 .m-100ms .ee { display: inline-block; width: var(--cl); font-size: .72em; line-height: 1; }
 .m-100ms .ex sup.iv { display: inline-block; width: var(--cl); letter-spacing: -.12em; margin-left: calc(-.35*var(--u)); margin-right: calc(.35*var(--u)); font-size: .5em; vertical-align: .69em; }
 .m-100ms .ex { clip-path: inset(calc(-1*var(--u)) calc(.7*var(--u)) calc(-1*var(--u)) calc(-.3*var(--u))); }
+/* the integral as on a real fx-991EX: 9 x 28 dots, its limits stand to the right of it */
+.lim.it { display: inline-grid; grid-template-columns: auto auto; justify-items: start; vertical-align: baseline; }
+.it > .ig { grid-column: 1; grid-row: 1 / span 2; align-self: baseline; } .it > :first-child { grid-column: 2; grid-row: 1; align-self: end; } .it > :last-child { grid-column: 2; grid-row: 2; align-self: start; }
+.hi .lim.it { grid-template-rows: minmax(calc(10*var(--px)), auto) minmax(calc(10*var(--px)), auto); row-gap: calc(11*var(--px)); column-gap: calc(2*var(--px)); margin: 0 calc(2*var(--px)) 0 var(--px); }
+.hi .it > .ig { font: 400 calc(6.77*var(--u))/calc(21.67*var(--px)) LcdX; padding-top: calc(6.33*var(--px)); } .hi .bx + i.v { margin-left: calc(2*var(--px)); }
+.m-991es .lim.it { row-gap: calc(2.5*var(--u)); column-gap: calc(.4*var(--u)); } .m-991es .it > .ig { font: 400 calc(13.83*var(--u))/calc(14.67*var(--u)) LcdX; margin-top: calc(-2.2*var(--u)); }

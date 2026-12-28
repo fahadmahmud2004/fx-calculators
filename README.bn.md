@@ -4,6 +4,8 @@
 
 fx-991EX, fx-991CW, fx-991ES PLUS আর fx-100MS। প্রতিটা বোতাম আসলটা দেখে আঁকা, কাজও করে আসলটার নিয়মে। একটাই ফাইল, কোনো সার্ভার লাগে না।
 
+বানিয়েছে **ফাহাদ মাহমুদ**, [Freaking Waves](https://freakingwaves.com)। সবার জন্য ফ্রি। কাজে লাগলে রিপোটায় একটা স্টার দিও, আর যেখানে বসাবে সেখানে ক্রেডিটের লাইনটা রেখো।
+
 [Read in English](README.md)
 
 ![চারটা মডেল পাশাপাশি](docs/hero.jpg)
@@ -13,9 +15,10 @@ fx-991EX, fx-991CW, fx-991ES PLUS আর fx-100MS। প্রতিটা ব�
 ```html
 <script src="https://cdn.jsdelivr.net/gh/fahadmahmud2004/fx-calculators@1/casio.js" defer></script>
 <casio-calc model="991ex" color="black"></casio-calc>
+<p>Calculator by <a href="https://github.com/fahadmahmud2004/fx-calculators">Fahad Mahmud, Freaking Waves</a></p>
 ```
 
-এটুকুই। চাইলে [`casio.js`](casio.js) নামিয়ে নিজের সাইটেও রাখতে পারো। সব মডেল আগে দেখে নিতে রিপোটা নামিয়ে `index.html` খোলো, বসানোর কোডও ওখানেই তৈরি হয়ে যায়।
+এটুকুই। শেষ লাইনটা ক্রেডিট, ওটা দেখা যায় এমনভাবে রেখো। চাইলে [`casio.js`](casio.js) নামিয়ে নিজের সাইটেও রাখতে পারো। সব মডেল আগে দেখে নিতে রিপোটা নামিয়ে `index.html` খোলো, বসানোর কোডও ওখানেই তৈরি হয়ে যায়।
 
 | মডেল | রঙ |
 |---|---|
@@ -46,6 +49,6 @@ fx-991EX, fx-991CW, fx-991ES PLUS আর fx-100MS। প্রতিটা ব�
 
 বানিয়েছে **ফাহাদ মাহমুদ**, [Freaking Waves](https://freakingwaves.com)।
 
-[Apache License 2.0](LICENSE) অনুযায়ী যে কেউ ব্যবহার করতে, বদলাতে আর শেয়ার করতে পারবে। কোডটা অন্যকে দিলে কপিরাইট নোটিশ আর [NOTICE](NOTICE) ফাইলটা রাখতে হবে। ফন্ট আর QR লাইব্রেরির লাইসেন্স [THIRD_PARTY.md](THIRD_PARTY.md)-তে।
+[Apache License 2.0](LICENSE) অনুযায়ী যে কেউ ব্যবহার করতে, বদলাতে আর শেয়ার করতে পারবে। কোডটা অন্যকে দিলে কপিরাইট নোটিশ আর [NOTICE](NOTICE) ফাইলটা রাখতে হবে। ফাইল থেকে নাম মুছে নিজের বানানো বলে চালানো যাবে না। ওয়েবসাইট, অ্যাপ বা ভিডিওতে ব্যবহার করলে ওপরের ক্রেডিটের লাইনটাও দেখিও। ফন্ট আর QR লাইব্রেরির লাইসেন্স [THIRD_PARTY.md](THIRD_PARTY.md)-তে।
 
 CASIO, ClassWiz ও মডেলের নামগুলো CASIO COMPUTER CO., LTD.-এর ট্রেডমার্ক। এটা স্বাধীন একটা প্রজেক্ট, CASIO-র সঙ্গে এর কোনো সম্পর্ক নেই।

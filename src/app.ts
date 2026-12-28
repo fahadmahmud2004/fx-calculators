@@ -217,7 +217,7 @@ export class App {
     const k = this.keys.get(id);
     if (!k) return;
     if (this.off) {
-      if (id === 'on') (this.off = false), this.home(), this.draw();
+      if (id === 'on') (this.off = false), this.home(), this.wake(), this.draw();
       return;
     }
     const a = k.act;
@@ -257,7 +257,7 @@ export class App {
     }
     const ms = this.model.id === '100ms';
     switch (a) {
-      case 'on': this.enter('comp'); this.home(); return;
+      case 'on': this.enter('comp'); this.home(); this.wake(); return;
       case 'off': this.off = this.bye = true; clearTimeout(this.byeAt); this.byeAt = window.setTimeout(() => ((this.bye = false), this.draw()), 1000); return;
       case 'menu':
         if (t instanceof MenuScreen && ms) return void t.act('menu');
@@ -407,6 +407,13 @@ export class App {
     this.onbuild?.();
     this.draw();
   }
+  /** ON: the whole display goes blank for a moment, then the signs come back, then the line. */
+  private wake() {
+    this.shown[1] = ''; // a fresh line, so the cursor starts lit
+    const gone = [{ visibility: 'hidden' }, { visibility: 'hidden' }];
+    this.status.animate?.(gone, 220);
+    this.body.animate?.(gone, 320);
+  }
   draw() {
     look.ms = this.model.id === '100ms';
     look.caps = !this.hi;
@@ -426,8 +433,8 @@ export class App {
     if (hi) {
       const full = !t.bare;
       ind = [
-        put(this.shift, 0.5, box('S')), put(this.alpha, 5, box('A')), put(this.sto, 10, '→'), put(full && isMath(s) && this.mode !== 'base', 20.5, '<svg class="mth" viewBox="0 0 14 8"><path d="M.500 4.500 1.500 4 2.800 7.300 4.500 .600H8M5.500 2.500h4v4.500h-4zM9 6.500 13.500 1"/></svg>'),
-        put(full && this.mode !== 'base', 29.5, `<i class="bxd o">${ang}</i>`), put(full && s.fmt.t !== 'norm', 35, s.fmt.t === 'fix' ? 'FIX' : 'SCI'), put(full && hasM, 46, 'M'), put(full && s.eng, 51, 'E'),
+        put(this.shift, 0.5, box('S')), put(this.alpha, 5, box('A')), put(this.sto, 13.5, '→'), put(full && isMath(s) && this.mode !== 'base', 20.5, '<svg class="mth" viewBox="0 0 14 8"><path d="M.500 4.500 1.500 4 2.800 7.300 4.500 .600H9.200M8.600 2.500H5.500v4.700h3.600"/><path d="M9.300 5.200 13 2" style="stroke-width:1.700"/><path d="M8 4.300v2.100h2.200z" style="fill:currentColor;stroke:none"/></svg>'),
+        put(full && this.mode !== 'base', 29.5, `<i class="bxd o">${ang}</i>`), put(full && s.fmt.t !== 'norm', 35, s.fmt.t === 'fix' ? 'FIX' : 'SCI'), put(full && hasM, this.model.id === '991ex' ? 8.6 : 46, 'M'), put(full && s.eng, 51, 'E'),
         put(full && (this.mode === 'cmplx' || (this.mode === 'eqn' && s.roots)), 60.5, s.cplx === 'polar' ? '∠' : '<i class="im">i</i>'), put(!!t.ind, t.ind === '◀' ? 73.5 : 76, t.ind ?? ''),
         put(this.model.id === '991ex', 94.5, '<svg class="sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.4"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4M3.600 3.600l2.800 2.800M13.600 13.600l2.800 2.800M16.400 3.600l-2.800 2.800M6.400 13.600l-2.800 2.800"/></svg>'),
       ].join('');

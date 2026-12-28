@@ -20,7 +20,7 @@
 <main>
   <section>
     <h1>fx-calculators</h1>
-    <p>Pick a model and a colour, try it, then copy the code for your own site.</p>
+    <p>Pick a model and a colour, try it, then copy the code for your own site. Please keep the credit line in it.</p>
     <label>Model <select id="model"></select></label>
     <label>Colour <select id="color"></select></label>
     <label>Buttons above it (sound, cover, full screen) <select id="bar"><option value="">Hide</option><option value="on">Show</option></select></label>
@@ -35,6 +35,7 @@
 <script src="casio.js"></script>
 <script>
   const CDN = 'https://cdn.jsdelivr.net/gh/fahadmahmud2004/fx-calculators@1/casio.js';
+  const CREDIT = '<p>Calculator by <a href="https://github.com/fahadmahmud2004/fx-calculators">Fahad Mahmud, Freaking Waves</a></p>';
   // an iframe needs casio.html on a real host: this page's own address, or yours
   const HOME = /^https?:/.test(location.protocol) ? new URL('.', location.href).href : 'https://YOUR-SITE/';
   const MODELS = {
@@ -54,9 +55,9 @@
     for (const [k, v] of Object.entries(set)) el.setAttribute(k, v);
     $('show').replaceChildren(el);
     const at = Object.entries(set).map(([k, v]) => ` ${k}="${v}"`).join(''), w = +(set.width ?? 430) + 24;
-    $('tag').textContent = `<script src="${CDN}" defer><\/script>\n<casio-calc${at}></casio-calc>`;
+    $('tag').textContent = `<script src="${CDN}" defer><\/script>\n<casio-calc${at}></casio-calc>\n${CREDIT}`;
     const q = new URLSearchParams(set).toString();
-    $('frame').textContent = `<iframe src="${HOME}casio.html${q ? '?' + q : ''}" style="width:100%;max-width:${w}px;height:${Math.round((w - 24) * 2.17) + 70 + (fixed && !set.bar ? 0 : 200)}px;border:0" allow="fullscreen; vibrate; gyroscope; accelerometer" title="Calculator"></iframe>`;
+    $('frame').textContent = `<iframe src="${HOME}casio.html${q ? '?' + q : ''}" style="width:100%;max-width:${w}px;height:${Math.round((w - 24) * 2.17) + 70 + (fixed && !set.bar ? 0 : 200)}px;border:0" allow="fullscreen; vibrate; gyroscope; accelerometer" title="Calculator"></iframe>\n${CREDIT}`;
   };
   $('model').onchange = () => (colors(), draw());
   for (const k of ['color', 'bar', 'lang', 'width']) $(k).onchange = draw;

@@ -68,8 +68,8 @@ function tplHtml(k: TplKind, s: string[]): string {
     case 'pow': return `<sup class="pw">${s[0]}</sup>`;
     case 'logb': return `log<sub class="lb">${s[0]}</sub>(${s[1]})`;
     case 'abs': return `<span class="ab">${s[0]}</span>`;
-    case 'int': return `<span class="lim"><span>${s[2]}</span><span class="big ig">∫</span><span>${s[1]}</span></span>${s[0]}<i class="v">dx</i>`;
-    case 'diff': return `<span class="fr sm"><span>d</span><span>dx</span></span>(${s[0]})<span class="at">${tokenHtml('X')}=${s[1]}</span>`;
+    case 'int': return `<span class="lim it"><span>${s[2]}</span><span class="big ig">${look.caps ? '⌠' : '∫'}</span><span>${s[1]}</span></span>${s[0]}<i class="v">dx</i>`;
+    case 'diff': return `<span class="fr sm"><span>d</span><span>d<i class="v">x</i></span></span>(${s[0]})<span class="at">${tokenHtml('X')}=${s[1]}</span>`;
     default: return `<span class="lim"><span>${s[2]}</span><span class="big">${k === 'sum' ? 'Σ' : 'Π'}</span><span>${tokenHtml('X')}=${s[1]}</span></span>(${s[0]})`;
   }
 }

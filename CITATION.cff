@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you use fx-calculators, please credit it as below.
+title: fx-calculators
+type: software
+authors:
+  - given-names: Fahad
+    family-names: Mahmud
+    affiliation: Freaking Waves
+version: 1.1.0
+date-released: 2026-12-28
+license: Apache-2.0
+repository-code: https://github.com/fahadmahmud2004/fx-calculators
+url: https://freakingwaves.com

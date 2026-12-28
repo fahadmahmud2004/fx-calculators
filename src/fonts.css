@@ -8,3 +8,4 @@
 @font-face { font-family: 'CalcEx'; src: url('./font/key-ex.woff2') format('woff2'); font-weight: 400 700; }
 @font-face { font-family: 'CalcCw'; src: url('./font/key-cw.woff2') format('woff2'); }
 @font-face { font-family: 'CalcMath'; src: url('./font/key-math.woff2') format('woff2'); font-style: italic; }
+@font-face { font-family: 'LcdX'; src: url('./font/lcd-math.woff2') format('woff2'); font-display: block; }
