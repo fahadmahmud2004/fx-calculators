@@ -10,8 +10,8 @@ import { Cover, Lid } from './cover';
 import { MODELS, MODEL_IDS, type ModelId } from './models';
 
 const T = {
-  bn: { full: 'ফুল স্ক্রিন', sound: 'সাউন্ড', vib: 'ভাইব্রেশন', card: 'কনস্ট্যান্ট ও কনভার্শন', conv: 'কনভার্শন', back: 'ভেতরের লেখা', inside: 'কভারের ভেতরের লেখা', exit: 'কভার পরাতে CASIO লেখা থেকে নিচে টানো, বের হতে চাপো', color: 'রং', model: 'ক্যালকুলেটর বাছাই', turn: 'কভারটা পাশে টানলে ভেতরের লেখা দেখা যাবে', on: 'কভার পরাও', off: 'কভার খোলো' },
-  en: { full: 'Full screen', sound: 'Sound', vib: 'Vibration', card: 'Constants and conversions', conv: 'Conversions', back: 'Inside', inside: 'Inside of the cover', exit: 'Pull down from CASIO for the cover, tap it to leave', color: 'Colour', model: 'Choose a calculator', turn: 'Swipe the cover sideways to read the inside', on: 'Add cover', off: 'Remove cover' },
+  bn: { full: 'ফুল স্ক্রিন', sound: 'সাউন্ড', vib: 'ভাইব্রেশন', card: 'কনস্ট্যান্ট ও কনভার্শন', conv: 'কনভার্শন', back: 'ভেতরের লেখা', inside: 'কভারের ভেতরের লেখা', exit: 'কভার পরাতে CASIO লেখা থেকে নিচে টানো, বের হতে চাপো', color: 'রং', model: 'ক্যালকুলেটর বাছাই', size: 'সাইজ', turn: 'কভারটা পাশে টানলে ভেতরের লেখা দেখা যাবে', on: 'কভার পরাও', off: 'কভার খোলো' },
+  en: { full: 'Full screen', sound: 'Sound', vib: 'Vibration', card: 'Constants and conversions', conv: 'Conversions', back: 'Inside', inside: 'Inside of the cover', exit: 'Pull down from CASIO for the cover, tap it to leave', color: 'Colour', model: 'Choose a calculator', size: 'Size', turn: 'Swipe the cover sideways to read the inside', on: 'Add cover', off: 'Remove cover' },
 };
 
 export interface Options {
@@ -38,6 +38,8 @@ const ICON = {
   more: icon('<path d="m7 10 5 5 5-5"/>'),
   sound: icon('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'),
   vibrate: icon('<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.800 9v6M19.200 9v6M2 10.800v2.400M22 10.800v2.400"/>'),
+  small: icon('<rect x="8.500" y="6" width="7" height="12" rx="1.500"/>'),
+  large: icon('<rect x="6" y="2.500" width="12" height="19" rx="2.500"/>'),
   // the cover: half way down the calculator, and turned over with its print
   cover: icon('<rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M5 12V5.500A2.500 2.500 0 0 1 7.500 3h9A2.500 2.500 0 0 1 19 5.500V12Z" fill="currentColor"/><path d="M9 16.500h.01M12 16.500h.01M15 16.500h.01" stroke-width="2"/>'),
   card: icon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 7.500h7M8.500 11h2M13.500 11h2M8.500 14h2M13.500 14h2M8.500 17h2M13.500 17h2"/>'),
@@ -63,9 +65,12 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
   root.innerHTML = `
     <div class="c-bar"${o.bar === false ? ' hidden' : ''}>
       <button type="button" class="c-main" data-t="full" aria-label="${t.full}" title="${t.full}">${ICON.full}</button>
-      <button type="button" class="c-pick" data-t="pick" aria-expanded="false"${choice ? ` title="${t.model}"` : ' disabled'}></button>
+      <button type="button" class="c-pick" data-t="pick" aria-expanded="false" title="${choice ? t.model : t.size}"></button>
       <div class="c-tools">${(['cover', 'card', 'sound', 'vibrate'] as const).map((k) => `<button type="button" class="c-tool" data-t="${k}">${ICON[k]}<span></span></button>`).join('')}</div>
-      <div class="c-menu" role="group" aria-label="${t.model}" hidden>${ids.map((id) => `<div class="c-row"><button type="button" class="c-model" data-m="${id}">${mini(id, 'black')}<b>${MODELS[id].name}</b></button>${o.color || MODELS[id].editions.length < 2 ? '' : `<div class="c-colors" role="group" aria-label="${t.color}">${MODELS[id].editions.map((e) => `<button type="button" data-m="${id}" data-e="${e.id}" aria-label="${e[lang]}" title="${e[lang]}" style="--a:${e.swatch[0]};--b:${e.swatch[1]};--c:${e.swatch[2]}"></button>`).join('')}</div>`}</div>`).join('')}</div>
+      <div class="c-menu" role="group" aria-label="${t.model}" hidden>
+        <label class="c-size">${ICON.small}<input type="range" aria-label="${t.size}" title="${t.size}">${ICON.large}</label>
+        ${choice ? ids.map((id) => `<div class="c-row"><button type="button" class="c-name" data-m="${id}">${MODELS[id].name}</button>${MODELS[id].editions.filter((e) => !o.color || e.id === o.color).map((e) => `<button type="button" class="c-one" data-m="${id}" data-e="${e.id}" aria-label="${MODELS[id].name}, ${e[lang]}" title="${e[lang]}">${mini(id, e.id)}</button>`).join('')}</div>`).join('') : ''}
+      </div>
     </div>
     <div class="c-stage"><div class="c-host"></div></div>`;
   const $ = <E extends HTMLElement>(s: string) => root.querySelector<E>(s)!;
@@ -84,10 +89,8 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
 
   const paint = () => {
     root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === app.model.id && (!b.dataset.e || b.dataset.e === app.edition))));
-    // each calculator in the list wears the colour it was last given
-    for (const id of ids) $(`.c-model[data-m="${id}"] .c-mini`).outerHTML = mini(id, o.color ?? app.editions[id] ?? 'black');
     const now = app.model.editions.find((e) => e.id === app.edition) ?? app.model.editions[0];
-    $('.c-pick').innerHTML = `${mini(app.model.id, now.id)}<span><b>${app.model.name}</b><i>${now[lang]}</i></span>${choice ? ICON.more : ''}`;
+    $('.c-pick').innerHTML = `${mini(app.model.id, now.id)}<span><b>${app.model.name}</b><i>${now[lang]}</i></span>${ICON.more}`;
     const label = (k: string, s: string, title = s) => {
       const b = $(`[data-t="${k}"]`);
       b.lastElementChild!.textContent = s;
@@ -104,11 +107,45 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
     $('[data-t="vibrate"]').hidden = !('vibrate' in navigator) || !matchMedia('(any-pointer: coarse)').matches;
     label('cover', cover.pos > 0 ? t.off : t.on);
     const card = label('card', app.model.id === '991es' ? t.conv : t.back, inside());
-    card.hidden = !lid.inside;
+    card.hidden = !lid.printed;
     card.setAttribute('aria-expanded', String(lid.open));
   };
+  // ── size ── from a small one to as wide as the page has room for
+  const size = $<HTMLInputElement>('.c-size input'), wide = () => (host.firstElementChild as HTMLElement).offsetWidth;
+  let normal = 0;
+  const wear = () => {
+    app.size ? root.style.setProperty('--size', `${app.size}px`) : root.style.removeProperty('--size');
+    app.fit();
+    lid.place();
+  };
+  const range = () => {
+    root.style.removeProperty('--size');
+    normal = wide();
+    wear();
+    const most = Math.min(root.clientWidth - 8, Math.max(640, normal));
+    size.min = '200';
+    size.max = String(most);
+    size.value = String(wide());
+    $('.c-size').hidden = most < 240;
+    mark();
+  };
+  const mark = () => size.style.setProperty('--at', `${((+size.value - 200) / (+size.max - 200)) * 100}%`);
+  size.addEventListener('input', () => {
+    // the page's own size is easy to find again
+    if (Math.abs(+size.value - normal) < 7) size.value = String(normal);
+    app.size = +size.value === normal ? undefined : +size.value;
+    mark();
+    wear();
+  });
+  size.addEventListener('change', () => app.save());
+  // the list steps aside while the slider is held, so the calculator can be seen
+  size.addEventListener('pointerdown', () => $('.c-menu').classList.add('sizing'));
+  for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, () => $('.c-menu').classList.remove('sizing'), { signal });
+  size.addEventListener('keydown', (e) => e.stopPropagation());
+  if (app.size) wear();
   const menu = (open: boolean) => {
     $('.c-menu').hidden = !open;
+    if (open) range();
     $('.c-pick').setAttribute('aria-expanded', String(open));
   };
   // a touch anywhere else, or Esc, closes the list of calculators
@@ -124,7 +161,7 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
   cover.onchange = () => {
     paint();
     // told once, where the buttons are out of sight
-    if (full && cover.on && lid.inside && !told) (told = true), tell(t.turn);
+    if (full && cover.on && lid.printed && !told) (told = true), tell(t.turn);
   };
   paint();
 
@@ -171,12 +208,12 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
   window.addEventListener('popstate', () => full && leave(), { signal });
   document.addEventListener('fullscreenchange', () => !document.fullscreenElement && full && leave(), { signal });
   stage.addEventListener('click', (e) => full && (e.target as HTMLElement).closest('[data-plate]') && leave());
-  window.addEventListener('resize', () => (app.draw(), app.fit(), lid.place()), { signal });
+  window.addEventListener('resize', () => (app.draw(), app.fit(), lid.place(), $('.c-menu').hidden || range()), { signal });
 
   root.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b) return;
-    if (b.dataset.m) app.pick(b.dataset.m as ModelId, b.dataset.e), b.dataset.e || menu(false);
+    if (b.dataset.m) app.pick(b.dataset.m as ModelId, b.dataset.e), menu(false);
     else if (b.dataset.t === 'pick') menu($('.c-menu').hidden);
     else if (b.dataset.t === 'full') enter();
     else if (b.dataset.t === 'sound' || b.dataset.t === 'vibrate') (feel[b.dataset.t] = !feel[b.dataset.t]), app.save(), paint();

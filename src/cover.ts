@@ -103,7 +103,7 @@ export class Cover {
   }
 }
 
-/** The cover taken off and turned over, so that what is printed inside can be read. Beside the calculator where there is room, over it on a phone. */
+/** The cover taken off and turned over, so that its inside can be seen. Beside the calculator where there is room, over it on a phone. */
 export class Lid {
   private el: HTMLElement | null = null;
   private turning: Animation | null = null;
@@ -112,7 +112,7 @@ export class Lid {
     // a swipe to either side turns the seated cover over, and another turns it back
     let id = -1, x0 = 0, y0 = 0, base = 0, angle = 0, v = 0, last = 0, t = 0, live: HTMLElement | null = null;
     host.addEventListener('pointerdown', (e) => {
-      if (e.button || id !== -1 || !(e.target as HTMLElement).closest('.cov, .lid') || !(this.el ? !this.turning : cover.on && this.inside)) return;
+      if (e.button || id !== -1 || !(e.target as HTMLElement).closest('.cov, .lid') || !(this.el ? !this.turning : cover.on)) return;
       (id = e.pointerId), (x0 = last = e.clientX), (y0 = e.clientY), (t = e.timeStamp), (v = 0), (live = null);
     });
     window.addEventListener('pointermove', (e) => {
@@ -164,9 +164,9 @@ export class Lid {
     this.turning = t.animate([{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], { duration: 160 + Math.abs(to - from) * 2.2, easing: 'ease-out', fill: 'both' });
     this.turning.onfinish = done;
   }
-  /** only some machines have anything printed there */
-  get inside() {
-    return skin(this.app.model.id, this.app.edition === 'classic').inside;
+  /** only some machines have anything printed inside; the others turn over all the same */
+  get printed() {
+    return !skin(this.app.model.id, this.app.edition === 'classic').blank;
   }
   get open() {
     return !!this.el;
@@ -193,7 +193,7 @@ export class Lid {
   }
   private make() {
     const sk = skin(this.app.model.id, this.app.edition === 'classic'), dev = this.host.firstElementChild;
-    if (!sk.inside || !dev) return null;
+    if (!dev) return null;
     const el = document.createElement('div');
     el.className = 'lid';
     el.setAttribute('role', 'group');

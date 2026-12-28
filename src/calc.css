@@ -285,6 +285,7 @@
 .lid { position: absolute; left: 0; top: 0; width: calc(100*var(--u)); height: calc(var(--h) * var(--u)); z-index: 6; perspective: calc(420*var(--u)); cursor: pointer; touch-action: pan-y; }
 .turn, .turn > div { position: absolute; inset: 0; } .turn { transform-style: preserve-3d; } .turn > div { -webkit-backface-visibility: hidden; backface-visibility: hidden; } .in { transform: rotateY(180deg); }
 .in::before { content: ''; position: absolute; inset: calc(6*var(--u)); border-radius: calc(12*var(--u)); box-shadow: 0 calc(1*var(--u)) calc(3*var(--u)) calc(2*var(--u)) rgba(0,0,0,.42), 0 calc(3*var(--u)) calc(7*var(--u)) calc(2*var(--u)) rgba(0,0,0,.3); }
+.m-991cw .in::before { top: calc(14*var(--u)); bottom: calc(12*var(--u)); }
 .m-991es.classic .in::before { border-radius: calc(12*var(--u)) calc(12*var(--u)) calc(34*var(--u)) calc(34*var(--u)) / calc(12*var(--u)) calc(12*var(--u)) calc(22*var(--u)) calc(22*var(--u)); }
 .still .out { display: none; } .still .turn { transform-style: flat; } .still .in { transform: none; } .lid .b { font-size: .72em; }
 .mach, .cclip, .lid { transition: transform .5s ease-in-out, opacity .3s ease; } .under > .mach { opacity: 0; transition-delay: .25s; } .beside > .mach, .beside > .cclip { transform: translateX(calc(-53*var(--u))); } .beside > .lid { transform: translateX(calc(53*var(--u))); }

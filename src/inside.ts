@@ -48,6 +48,9 @@ function shell(h: number, d: string, detail: string, label: string, print: strin
 const dent = (d: string, w = 0.4) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" opacity=".16" transform="translate(0 .45)"/><path d="${d}" fill="none" stroke="#000" stroke-width="${w}" opacity=".5"/>`;
 const round = (x: number, y: number, w: number, h: number, r: number) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
 
+/** The ClassWiz covers: the bare shell. No photo of one was found, so there is nothing here but its shape. */
+export const blankInside = (h: number, d: string) => shell(h, d, '', '', '');
+
 // ── fx-991ES PLUS ──
 interface Rows { set: number[]; sub: number; con: [title: number, head: number, first: number, step: number]; conv: [title: number, head: number, first: number, step: number] }
 const SYMBOL: Record<string, string> = { lcp: 'λ<tspan class="b">c,p</tspan>', lcn: 'λ<tspan class="b">c,n</tspan>', phi0: 'ϕ<tspan class="b">0</tspan>', c1: 'C<tspan class="b">1</tspan>', c2: 'C<tspan class="b">2</tspan>', c0: 'C<tspan class="b">0</tspan>' };

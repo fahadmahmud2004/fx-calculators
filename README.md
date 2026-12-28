@@ -78,8 +78,8 @@ To try every model first, clone the repository and open `index.html`. It shows e
 | `model` | `991ex` `991cw` `991es` `100ms` | One model, or several with commas. Leave it out to offer all four. |
 | `color` | see above | Leave it out to let people choose. |
 | `lang` | `bn` (default), `en` | Language of the buttons around the calculator. |
-| `width` | `300`, `80%` | Width of the calculator. Normal is 430px. |
-| `bar` | `on`, `off` | The toolbar above it: calculator and colour, cover, sound, vibration, full screen. Off by default when both model and colour are set. |
+| `width` | `300`, `80%` | Width of the calculator. Normal is 430px. People can change it with the slider in the toolbar's list. |
+| `bar` | `on`, `off` | The toolbar above it: calculator and colour, size, cover, sound, vibration, full screen. Off by default when both model and colour are set. |
 | `cover` | `on`, `off` | Start with the cover on. |
 | `sound` | `on`, `off` | Key sounds. |
 | `keys` | `touch` (default), `page`, `off` | When the computer keyboard types into it: after it has been clicked, always, or never. |

@@ -39,6 +39,7 @@ interface Saved {
   dist?: Record<string, number>;
   sound: boolean;
   vibrate: boolean;
+  size?: number;
 }
 /** The 100MS has one line, and answers in mixed fractions. */
 const fresh = (id: ModelId): Setup => ({ ...DEFAULT_SETUP, ...(id === '100ms' ? { io: 'line', frac: 'abc', seg: true } : {}) });
@@ -56,6 +57,8 @@ const msSide = (s: string) =>
 const TRI = '<i class="tri id"></i>';
 export class App {
   model: Model = MODELS['991ex'];
+  /** the width in px chosen with the slider; none means the page's own */
+  size?: number;
   mode: Mode = 'comp';
   stack: Screen[] = [];
   vars: Record<string, C> = {};
@@ -131,6 +134,7 @@ export class App {
       this.dist = s.dist ?? {};
       feel.sound = s.sound ?? true;
       feel.vibrate = s.vibrate ?? true;
+      this.size = s.size;
     } catch {
       /* a damaged or blocked store: start fresh */
     }
@@ -140,7 +144,7 @@ export class App {
     try {
       const s: Saved = {
         model: this.model.id, editions: this.editions, setups: this.setups, vars: this.vars, mats: this.mats, fn: this.fn, range: this.range,
-        rows: this.statRows, kind: this.statKind, sheet: this.sheet, dist: this.dist, sound: feel.sound, vibrate: feel.vibrate,
+        rows: this.statRows, kind: this.statKind, sheet: this.sheet, dist: this.dist, sound: feel.sound, vibrate: feel.vibrate, size: this.size,
       };
       localStorage.setItem(this.o.store, pack(s));
     } catch {

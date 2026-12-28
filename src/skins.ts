@@ -1,7 +1,7 @@
 // The bodies and slide covers, drawn from measurements of the real machines.
 // One unit is a hundredth of the body's width, in the drawing and in the CSS.
 import type { ModelId } from './models';
-import { es1Inside, es2Inside, ms1Inside, ms2Inside } from './inside';
+import { blankInside, es1Inside, es2Inside, ms1Inside, ms2Inside } from './inside';
 
 export type Box = [cx: number, cy: number, w: number, h: number];
 export interface Skin {
@@ -13,8 +13,10 @@ export interface Skin {
   num: { y: number[]; x: number[]; w: number; h: number };
   svg: string;
   cover: string;
-  /** what is printed inside the cover, on the machines that have it there */
-  inside?: string;
+  /** the cover seen from inside, with its print on the machines that have one */
+  inside: string;
+  /** nothing is printed there */
+  blank?: boolean;
   /** what the phone shows around the body in full screen, top and bottom */
   fill: [string, string];
 }
@@ -206,6 +208,10 @@ export const tongue = () => `<svg class="tng" viewBox="0 0 100 8" aria-hidden="t
 /** Cases that grip the middle of both ends and leave the corners free. */
 const gripped = (H: number) => `M8 6.500H24C29 6.500 29.500 4.500 30.500 2Q31.300 -.6 34 -.6H66Q68.700 -.6 69.500 2C70.500 4.500 71 6.500 76 6.500H92Q100.500 6.500 100.500 15V${H - 15}Q100.500 ${H - 6.5} 92 ${H - 6.5}H76C71 ${H - 6.5} 70.500 ${H - 4.5} 69.500 ${H - 2}Q68.700 ${H + 0.6} 66 ${H + 0.6}H34Q31.300 ${H + 0.6} 30.500 ${H - 2}C29.500 ${H - 4.5} 29 ${H - 6.5} 24 ${H - 6.5}H8Q-.5 ${H - 6.5} -.5 ${H - 15}V15Q-.5 6.500 8 6.500Z`;
 
+/** The covers of the two ClassWiz models, plain on the inside. */
+const exLid = 'M12 .8Q50-1.600 88 .8Q97.500 2 97.800 12V46C97.800 52 100.600 52 100.600 59V202Q100.300 213 90 215Q50 219.800 10 215Q-.3 213-.6 202V59C-.6 52 2.200 52 2.200 46V12Q2.500 2 12 .8Z';
+const cwLid = gripped(210).replace('Q31.300 -.6 34 -.6H66Q68.700 -.6 69.500 2', 'L30.900 -6.700Q31 -7.400 31.700 -7.400H68.300Q69 -7.400 69.100 -6.700L69.500 2');
+
 // ── fx-100MS, first edition ──
 const ms1Body = 'M3 1.900Q50-1.600 97 1.900Q100 2.200 100 5.500C100 40 99.800 50 98.800 68C98 88 99.200 110 99 128L97.400 192.500Q97.300 197 93 197.800Q50 203.200 7 197.800Q2.700 197 2.600 192.500L1 128C.8 110 2 88 1.200 68C.2 50 0 40 0 5.500Q0 2.200 3 1.900Z';
 const ms1Panel = 'M3.500 2.300Q50-1 96.500 2.300C97 26 96.500 40 93.400 60Q92.600 65.200 89 65.800L66 68.900Q62.500 69.300 59.500 67.200Q50 61.600 40.500 67.200Q37.500 69.300 34 68.900L11 65.800Q7.400 65.200 6.600 60C3.500 40 3 26 3.500 2.300Z';
@@ -324,7 +330,7 @@ const EX: Skin = {
     <path d="${exHub}" fill="#fff" opacity=".13" transform="translate(0 .45)"/><path d="${exHub}" fill="var(--hubc,#070808)"/><path d="${exHub}" fill="none" stroke="#fff" stroke-width=".25" opacity=".12"/><g opacity="var(--hubl,0)" fill="none"><path d="${exHub}" stroke="#000" stroke-width=".5"/><path d="${exHub}" stroke="#fff" stroke-width=".45" transform="translate(0 .6)"/></g>
     ${logo(11.5, 9.6, 22.8, 'var(--plate)', 3.3)}<g font-family="CalcEx,sans-serif" font-weight="700">${txt('fx-991EX', 14.400, 21.700, 4, wide(17.2) + ' stroke="var(--plate)" stroke-width=".16"')}</g>${even('CLASSWIZ', 10.300, 23.700, 26, 3.4, 'var(--series)', 0.78, 8.5)}
     <path d="M9 7H36V29H9Z" fill="url(#weave)" opacity="calc(var(--tri,1)*.9)"/>`),
-  cover: cover(217, 'M12 .8Q50-1.600 88 .8Q97.500 2 97.800 12V46C97.800 52 100.600 52 100.600 59V202Q100.300 213 90 215Q50 219.800 10 215Q-.3 213-.6 202V59C-.6 52 2.200 52 2.200 46V12Q2.500 2 12 .8Z', [[13, 20], [87, 20], [11, 196], [89, 196]], { logo: [38, 40, 24] }),
+  cover: cover(217, exLid, [[13, 20], [87, 20], [11, 196], [89, 196]], { logo: [38, 40, 24] }), inside: blankInside(217, exLid), blank: true,
 };
 
 // ── fx-991CW ──
@@ -344,7 +350,7 @@ const CW: Skin = {
     <path d="${cwPanel}" fill="var(--well)"/><path d="${cwPanel}" fill="url(#sheen)" opacity=".45"/><path d="${cwPanel}" fill="none" stroke="#000" stroke-width=".35" opacity=".35"/><path d="${cwPanel}" fill="none" stroke="#fff" stroke-width=".25" opacity=".2" transform="translate(0 .35)"/>
     <path d="M57.400 76.400q6 0 6 6v5.200q0 1.500 1.500 1.500h7q6 0 6 6t-6 6h-7q-1.500 0-1.500 1.500v5.300q0 6-6 6t-6-6v-5.300q0-1.500-1.500-1.500h-7q-6 0-6-6t6-6h7q1.500 0 1.500-1.500v-5.200q0-6 6-6z" fill="#000" opacity="var(--cross,.6)" stroke="#000" stroke-width="var(--crossw,0)"/>
     ${solarSvg([45.2, 6.2, 44, 18.6])}${logo(10.6, 12.2, 21)}<g font-family="CalcCw,sans-serif" font-weight="500">${txt('fx-991CW', 11.200, 22.300, 3.500, wide(17))}</g>${word('CLASSWIZ', 63.400, 65.300, 25, 2.700, { sw: 1.25, gap: 6.5 })}`),
-  cover: cover(210, gripped(210).replace('Q31.300 -.6 34 -.6H66Q68.700 -.6 69.500 2', 'L30.900 -6.700Q31 -7.400 31.700 -7.400H68.300Q69 -7.400 69.100 -6.700L69.500 2'), [[12, 21], [88, 21], [12, 189], [88, 189]], { hide: true, ridge: seam(-2.7) }),
+  cover: cover(210, cwLid, [[12, 21], [88, 21], [12, 189], [88, 189]], { hide: true, ridge: seam(-2.7) }), inside: blankInside(210, cwLid), blank: true,
 };
 
 export const skin = (m: ModelId, classic: boolean): Skin => (m === '991ex' ? EX : m === '991cw' ? CW : m === '991es' ? (classic ? ES1 : ES2) : classic ? MS1 : MS2);
