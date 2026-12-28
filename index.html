@@ -23,7 +23,7 @@
     <p>Pick a model and a colour, try it, then copy the code for your own site. Please keep the credit line in it.</p>
     <label>Model <select id="model"></select></label>
     <label>Colour <select id="color"></select></label>
-    <label>Buttons above it (sound, cover, full screen) <select id="bar"><option value="">Hide</option><option value="on">Show</option></select></label>
+    <label>Toolbar above it (sound, cover, full screen) <select id="bar"><option value="">Hide</option><option value="on">Show</option></select></label>
     <label>Language <select id="lang"><option value="en">English</option><option value="">বাংলা</option></select></label>
     <label>Width <select id="width"><option value="">Normal (430px)</option><option>360</option><option>300</option><option>240</option></select></label>
     <h2>In your HTML</h2><pre id="tag"></pre><button type="button" data-copy="tag">Copy</button>
@@ -57,7 +57,7 @@
     const at = Object.entries(set).map(([k, v]) => ` ${k}="${v}"`).join(''), w = +(set.width ?? 430) + 24;
     $('tag').textContent = `<script src="${CDN}" defer><\/script>\n<casio-calc${at}></casio-calc>\n${CREDIT}`;
     const q = new URLSearchParams(set).toString();
-    $('frame').textContent = `<iframe src="${HOME}casio.html${q ? '?' + q : ''}" style="width:100%;max-width:${w}px;height:${Math.round((w - 24) * 2.17) + 70 + (fixed && !set.bar ? 0 : 200)}px;border:0" allow="fullscreen; vibrate; gyroscope; accelerometer" title="Calculator"></iframe>\n${CREDIT}`;
+    $('frame').textContent = `<iframe src="${HOME}casio.html${q ? '?' + q : ''}" style="width:100%;max-width:${w}px;height:${Math.round((w - 24) * 2.17) + 70 + (fixed && !set.bar ? 0 : 150)}px;border:0" allow="fullscreen; vibrate; gyroscope; accelerometer" title="Calculator"></iframe>\n${CREDIT}`;
   };
   $('model').onchange = () => (colors(), draw());
   for (const k of ['color', 'bar', 'lang', 'width']) $(k).onchange = draw;

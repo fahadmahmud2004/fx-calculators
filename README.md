@@ -28,7 +28,7 @@ To try every model first, clone the repository and open `index.html`. It shows e
 - **Textbook input.** Integrals, sums, roots and fractions are typed the way they are written. The fx-100MS keeps its single line, as it should.
 - **Each model follows its own rules.** Menus, setup, key legends and scientific constants differ from model to model.
 - **Real key sounds**, cut from a recording of an actual fx-991EX, with vibration on phones that support it.
-- **The slide cover**, which you can drag on and off.
+- **The slide cover**, which you can drag on and off. On the fx-991ES PLUS and fx-100MS you can turn it over and read what is printed inside, such as the numbers of the constants and conversions.
 - **Full screen**, so a phone becomes the calculator.
 - **Runs offline** once loaded. No account, no tracking, no network calls. Memories are kept in the browser.
 
@@ -79,7 +79,7 @@ To try every model first, clone the repository and open `index.html`. It shows e
 | `color` | see above | Leave it out to let people choose. |
 | `lang` | `bn` (default), `en` | Language of the buttons around the calculator. |
 | `width` | `300`, `80%` | Width of the calculator. Normal is 430px. |
-| `bar` | `on`, `off` | The row of buttons above it. Off by default when both model and colour are set. |
+| `bar` | `on`, `off` | The toolbar above it: calculator and colour, cover, sound, vibration, full screen. Off by default when both model and colour are set. |
 | `cover` | `on`, `off` | Start with the cover on. |
 | `sound` | `on`, `off` | Key sounds. |
 | `keys` | `touch` (default), `page`, `off` | When the computer keyboard types into it: after it has been clicked, always, or never. |
@@ -125,6 +125,9 @@ The build writes `casio.js` and `casio.html`. It is plain TypeScript with no fra
 | `src/models.ts` | Every key of every model: legends and actions |
 | `src/screens.ts`, `src/modes.ts` | Displays, menus and modes |
 | `src/skins.ts`, `src/calc.css` | Bodies, covers, keys and display |
+| `src/inside.ts` | The print on the inside of the covers |
+| `src/mount.ts`, `src/page.css` | The toolbar and full screen |
+| `minis.py` | Draws the small pictures in the toolbar again after a look has changed |
 | `src/element.ts` | The `<casio-calc>` tag |
 
 Found an answer or a key that differs from the real machine? Open an issue with the model, the keys you pressed and a photo of the real display.

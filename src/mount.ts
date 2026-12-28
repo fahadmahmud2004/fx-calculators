@@ -1,18 +1,17 @@
-// Puts a calculator into its own shadow root, so the page's styles and ours never mix: model and colour pickers, the calculator,
-// full screen, sound and vibration switches, and the reference card.
+// Puts a calculator into its own shadow root, so the page's styles and ours never mix: the calculator, and the toolbar above it
+// with models and colours, the cover, sound, vibration and full screen.
 import calcCss from './calc.css';
 import pageCss from './page.css';
 import fontCss from './fonts.css';
 import { wearCss } from './skins';
 import { App } from './app';
 import { feel } from './feel';
-import { Cover } from './cover';
+import { Cover, Lid } from './cover';
 import { MODELS, MODEL_IDS, type ModelId } from './models';
-import { CONSTS, CONVS } from './data';
 
 const T = {
-  bn: { full: 'ফুল স্ক্রিন', sound: 'সাউন্ড', vib: 'ভাইব্রেশন', card: 'কনস্ট্যান্ট ও কনভার্শন', exit: 'কভার পরাতে CASIO লেখা থেকে নিচে টানো, বের হতে চাপো', constant: 'কনস্ট্যান্ট', conversion: 'কনভার্শন', close: 'বন্ধ', color: 'রঙ', model: 'মডেল', keys: 'CONST বা CONV চেপে নম্বরটা লেখো', on: 'কভার পরাও', off: 'কভার খোলো' },
-  en: { full: 'Full screen', sound: 'Sound', vib: 'Vibration', card: 'Constants and conversions', exit: 'Pull down from CASIO for the cover, tap it to leave', constant: 'Constants', conversion: 'Conversions', close: 'Close', color: 'Colour', model: 'Model', keys: 'Press CONST or CONV, then the number', on: 'Put cover on', off: 'Take cover off' },
+  bn: { full: 'ফুল স্ক্রিন', sound: 'সাউন্ড', vib: 'ভাইব্রেশন', card: 'কনস্ট্যান্ট ও কনভার্শন', conv: 'কনভার্শন', back: 'ভেতরের লেখা', inside: 'কভারের ভেতরের লেখা', exit: 'কভার পরাতে CASIO লেখা থেকে নিচে টানো, বের হতে চাপো', color: 'রং', model: 'ক্যালকুলেটর বাছাই', turn: 'কভারটা পাশে টানলে ভেতরের লেখা দেখা যাবে', on: 'কভার পরাও', off: 'কভার খোলো' },
+  en: { full: 'Full screen', sound: 'Sound', vib: 'Vibration', card: 'Constants and conversions', conv: 'Conversions', back: 'Inside', inside: 'Inside of the cover', exit: 'Pull down from CASIO for the cover, tap it to leave', color: 'Colour', model: 'Choose a calculator', turn: 'Swipe the cover sideways to read the inside', on: 'Add cover', off: 'Remove cover' },
 };
 
 export interface Options {
@@ -32,6 +31,22 @@ export interface Options {
 }
 let last: Element | null = null;
 
+const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const SLASH = '<path class="cut" d="M4 3.500 20.500 20"/><path d="M4 3.500 20.500 20"/>';
+const ICON = {
+  full: icon('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>'),
+  more: icon('<path d="m7 10 5 5 5-5"/>'),
+  sound: icon('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'),
+  vibrate: icon('<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.800 9v6M19.200 9v6M2 10.800v2.400M22 10.800v2.400"/>'),
+  // the cover: half way down the calculator, and turned over with its print
+  cover: icon('<rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M5 12V5.500A2.500 2.500 0 0 1 7.500 3h9A2.500 2.500 0 0 1 19 5.500V12Z" fill="currentColor"/><path d="M9 16.500h.01M12 16.500h.01M15 16.500h.01" stroke-width="2"/>'),
+  card: icon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 7.500h7M8.500 11h2M13.500 11h2M8.500 14h2M13.500 14h2M8.500 17h2M13.500 17h2"/>'),
+};
+/** The small pictures in minis.webp, in the order minis.py puts them there. */
+const MINIS = '991ex:black 991ex:blue 991ex:pink 991cw:black 991cw:pink 991es:black 991es:blue 991es:pink 991es:classic 100ms:black 100ms:classic'.split(' ');
+const mini = (id: ModelId, edition: string) => `<i class="c-mini" style="--i:${Math.max(0, MINIS.indexOf(`${id}:${edition}`))}"></i>`;
+
+
 export function mountCalculator(el: HTMLElement, o: Options = {}) {
   const lang = o.lang ?? 'bn', t = T[lang], ids = o.models?.length ? o.models : MODEL_IDS, stop = new AbortController(), signal = stop.signal;
   const once = (id: string, css: string) => {
@@ -44,49 +59,91 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
   const shadow = el.shadowRoot ?? el.attachShadow({ mode: 'open' });
   shadow.innerHTML = `<style>${calcCss}${pageCss}${wearCss()}</style><div class="calc"></div>`;
   const root = shadow.querySelector<HTMLElement>('.calc')!;
+  const choice = ids.length > 1 || (!o.color && MODELS[ids[0]].editions.length > 1);
   root.innerHTML = `
     <div class="c-bar"${o.bar === false ? ' hidden' : ''}>
-      <div class="c-models"${ids.length < 2 ? ' hidden' : ''} role="group" aria-label="${t.model}">${ids.map((id) => `<button type="button" data-m="${id}">${MODELS[id].name.replace('fx-', '<span>fx-</span>')}</button>`).join('')}</div>
-      <div class="c-tools"><div class="c-colors" role="group" aria-label="${t.color}"></div>
-        <button type="button" class="c-btn" data-t="sound"></button><button type="button" class="c-btn" data-t="vibrate"></button>
-        <button type="button" class="c-btn" data-t="card">${t.card}</button><button type="button" class="c-btn" data-t="cover"></button><button type="button" class="c-btn c-main" data-t="full">${t.full}</button></div>
+      <button type="button" class="c-main" data-t="full" aria-label="${t.full}" title="${t.full}">${ICON.full}</button>
+      <button type="button" class="c-pick" data-t="pick" aria-expanded="false"${choice ? ` title="${t.model}"` : ' disabled'}></button>
+      <div class="c-tools">${(['cover', 'card', 'sound', 'vibrate'] as const).map((k) => `<button type="button" class="c-tool" data-t="${k}">${ICON[k]}<span></span></button>`).join('')}</div>
+      <div class="c-menu" role="group" aria-label="${t.model}" hidden>${ids.map((id) => `<div class="c-row"><button type="button" class="c-model" data-m="${id}">${mini(id, 'black')}<b>${MODELS[id].name}</b></button>${o.color || MODELS[id].editions.length < 2 ? '' : `<div class="c-colors" role="group" aria-label="${t.color}">${MODELS[id].editions.map((e) => `<button type="button" data-m="${id}" data-e="${e.id}" aria-label="${e[lang]}" title="${e[lang]}" style="--a:${e.swatch[0]};--b:${e.swatch[1]};--c:${e.swatch[2]}"></button>`).join('')}</div>`}</div>`).join('')}</div>
     </div>
-    <div class="c-stage"><div class="c-host"></div></div>
-    <dialog class="c-card"></dialog>`;
+    <div class="c-stage"><div class="c-host"></div></div>`;
   const $ = <E extends HTMLElement>(s: string) => root.querySelector<E>(s)!;
-  const host = $('.c-host'), stage = $('.c-stage'), card = $<HTMLDialogElement>('.c-card');
+  const host = $('.c-host'), stage = $('.c-stage');
   const typing = () => full || o.keys === 'page' || (o.keys !== 'off' && last === el);
-  let full = false, hint = 0;
+  let full = false, told = false, hint = 0;
   const saved = o.store ?? `fw-calc-v1${o.models?.length ? ':' + [...ids, o.color].filter(Boolean).join('-') : ''}`;
   const app = new App(host, { model: ids.length === 1 ? ids[0] : undefined, edition: o.color, store: saved, signal, typing }), cover = new Cover(app, host, signal);
+  const inside = () => (app.model.id === '991es' ? t.card : t.inside), lid = new Lid(app, host, cover, inside, signal);
   if (!ids.includes(app.model.id)) app.pick(ids[0]);
   if (o.sound !== undefined) feel.sound = o.sound;
   if (o.cover) cover.pos = 1;
   window.addEventListener('pointerdown', (e) => (last = e.composedPath().includes(el) ? el : last === el ? null : last), { signal, capture: true });
-  app.onbuild = () => cover.paint();
+  app.onbuild = () => (lid.reset(), cover.paint());
   cover.paint();
 
   const paint = () => {
-    root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === app.model.id)));
-    $('.c-colors').hidden = !!o.color || app.model.editions.length < 2;
-    $('.c-colors').innerHTML = app.model.editions.map((e) => `<button type="button" data-e="${e.id}" aria-pressed="${e.id === app.edition}" aria-label="${e[lang]}" title="${e[lang]}" style="--a:${e.swatch[0]};--b:${e.swatch[1]};--c:${e.swatch[2]}"></button>`).join('');
-    for (const k of ['sound', 'vibrate'] as const) {
+    root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === app.model.id && (!b.dataset.e || b.dataset.e === app.edition))));
+    // each calculator in the list wears the colour it was last given
+    for (const id of ids) $(`.c-model[data-m="${id}"] .c-mini`).outerHTML = mini(id, o.color ?? app.editions[id] ?? 'black');
+    const now = app.model.editions.find((e) => e.id === app.edition) ?? app.model.editions[0];
+    $('.c-pick').innerHTML = `${mini(app.model.id, now.id)}<span><b>${app.model.name}</b><i>${now[lang]}</i></span>${choice ? ICON.more : ''}`;
+    const label = (k: string, s: string, title = s) => {
       const b = $(`[data-t="${k}"]`);
-      b.textContent = k === 'sound' ? t.sound : t.vib;
+      b.lastElementChild!.textContent = s;
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      return b;
+    };
+    for (const k of ['sound', 'vibrate'] as const) {
+      const b = label(k, k === 'sound' ? t.sound : t.vib), svg = b.firstElementChild!;
+      if (b.getAttribute('aria-pressed') !== String(feel[k])) svg.outerHTML = feel[k] ? ICON[k] : ICON[k].replace('</svg>', `${SLASH}</svg>`);
       b.setAttribute('aria-pressed', String(feel[k]));
     }
-    $('[data-t="cover"]').textContent = cover.pos > 0 ? t.off : t.on;
-    $('[data-t="card"]').hidden = app.model.id === '100ms';
+    // only a phone can shake
+    $('[data-t="vibrate"]').hidden = !('vibrate' in navigator) || !matchMedia('(any-pointer: coarse)').matches;
+    label('cover', cover.pos > 0 ? t.off : t.on);
+    const card = label('card', app.model.id === '991es' ? t.conv : t.back, inside());
+    card.hidden = !lid.inside;
+    card.setAttribute('aria-expanded', String(lid.open));
   };
-  app.onchange = cover.onchange = paint;
+  const menu = (open: boolean) => {
+    $('.c-menu').hidden = !open;
+    $('.c-pick').setAttribute('aria-expanded', String(open));
+  };
+  // a touch anywhere else, or Esc, closes the list of calculators
+  window.addEventListener('pointerdown', (e) => {
+    if (!$('.c-menu').hidden && !e.composedPath().some((n) => n === $('.c-menu') || n === $('.c-pick'))) menu(false);
+  }, { signal, capture: true });
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || $('.c-menu').hidden) return;
+    e.stopImmediatePropagation();
+    menu(false);
+  }, { signal, capture: true });
+  app.onchange = lid.onchange = paint;
+  cover.onchange = () => {
+    paint();
+    // told once, where the buttons are out of sight
+    if (full && cover.on && lid.inside && !told) (told = true), tell(t.turn);
+  };
   paint();
 
   // ── full screen ──
+  const tell = (s: string) => {
+    stage.querySelector('.c-hint')?.remove();
+    const h = document.createElement('div');
+    h.className = 'c-hint';
+    h.textContent = s;
+    stage.append(h);
+    clearTimeout(hint);
+    hint = window.setTimeout(() => h.remove(), 2600);
+  };
   const leave = () => {
     if (!full) return;
     full = false;
     stage.classList.remove('cfull');
     el.classList.remove('big');
+    lid.place();
     stage.removeAttribute('popover');
     document.documentElement.classList.remove('casio-lock');
     stage.querySelector('.c-hint')?.remove();
@@ -97,6 +154,7 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
   const enter = () => {
     full = true;
     stage.classList.add('cfull');
+    lid.place();
     el.classList.add('big');
     // the top layer: above every header of the page, whatever the box around us does
     if ('showPopover' in stage) {
@@ -107,36 +165,25 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
     history.pushState({ calc: 1 }, '');
     const page = document.documentElement;
     if (page.requestFullscreen) void page.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-    const h = document.createElement('div');
-    h.className = 'c-hint';
-    h.textContent = t.exit;
-    stage.append(h);
-    clearTimeout(hint);
-    hint = window.setTimeout(() => h.remove(), 2600);
+    tell(t.exit);
     app.draw();
   };
   window.addEventListener('popstate', () => full && leave(), { signal });
   document.addEventListener('fullscreenchange', () => !document.fullscreenElement && full && leave(), { signal });
   stage.addEventListener('click', (e) => full && (e.target as HTMLElement).closest('[data-plate]') && leave());
-  window.addEventListener('resize', () => (app.draw(), app.fit()), { signal });
+  window.addEventListener('resize', () => (app.draw(), app.fit(), lid.place()), { signal });
 
   root.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b) return;
-    if (b.dataset.m) app.pick(b.dataset.m as ModelId);
-    else if (b.dataset.e) app.pick(app.model.id, b.dataset.e);
+    if (b.dataset.m) app.pick(b.dataset.m as ModelId, b.dataset.e), b.dataset.e || menu(false);
+    else if (b.dataset.t === 'pick') menu($('.c-menu').hidden);
     else if (b.dataset.t === 'full') enter();
     else if (b.dataset.t === 'sound' || b.dataset.t === 'vibrate') (feel[b.dataset.t] = !feel[b.dataset.t]), app.save(), paint();
-    else if (b.dataset.t === 'cover') cover.toggle();
-    else if (b.dataset.t === 'card') card.showModal();
-    else if (b.dataset.t === 'close') card.close();
+    else if (b.dataset.t === 'cover') lid.open ? lid.toggle() : cover.toggle();
+    else if (b.dataset.t === 'card') lid.toggle();
     if (!b.dataset.k) b.blur();
   });
-  const two = (i: number) => String(i + 1).padStart(2, '0');
-  card.innerHTML = `<div class="c-cardin"><header><b>${t.card}</b><button type="button" class="c-btn" data-t="close">${t.close}</button></header><p>${t.keys}</p>
-    <h3>${t.constant}</h3><ol>${CONSTS.slice(0, 40).map((c, i) => `<li><b>${two(i)}</b><span>${c.html}</span><small>${c.name}</small></li>`).join('')}</ol>
-    <h3>${t.conversion}</h3><ol>${CONVS.map((c, i) => `<li><b>${two(i)}</b><span>${c.from} ▸ ${c.to}</span></li>`).join('')}</ol></div>`;
-  card.addEventListener('click', (e) => e.target === card && card.close());
 
   // The reflections follow the hand, but never on a phone that needs its strength.
   const slow = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3;

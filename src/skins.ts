@@ -1,6 +1,7 @@
 // The bodies and slide covers, drawn from measurements of the real machines.
 // One unit is a hundredth of the body's width, in the drawing and in the CSS.
 import type { ModelId } from './models';
+import { es1Inside, es2Inside, ms1Inside, ms2Inside } from './inside';
 
 export type Box = [cx: number, cy: number, w: number, h: number];
 export interface Skin {
@@ -12,6 +13,8 @@ export interface Skin {
   num: { y: number[]; x: number[]; w: number; h: number };
   svg: string;
   cover: string;
+  /** what is printed inside the cover, on the machines that have it there */
+  inside?: string;
   /** what the phone shows around the body in full screen, top and bottom */
   fill: [string, string];
 }
@@ -233,7 +236,7 @@ const MS1: Skin = {
     <path d="${rr(8.5, 32.2, 82.1, 25.4, 0.6)}" fill="#7c8a86"/>
     ${logo(8.7, 9.5, 20.6, '#c4c8cc')}<g font-family="CalcClassic,sans-serif" font-weight="600">${txt('SCIENTIFIC CALCULATOR', 38.4, 13.1, 2.7, wide(31.5) + ' style="fill:#dfe2e4"')}</g>${txt('fx-100MS', 72, 13.6, 5.4, `${MATH} ${wide(18.3)} style="fill:#e9ebec"`)}
     ${word('S-V.P.Λ.M.', 33.6, 23.7, 32.4, 3.3, { c: '#4b98a6', sw: 2.6 })}`),
-  cover: ms1Cover,
+  cover: ms1Cover, inside: ms1Inside(ms1Lid),
 };
 
 /** The replay key of the first fx-100MS: one flat oval with raised letters and arrows, and a slope cut into each lower side. */
@@ -245,6 +248,9 @@ export const REPLAY = `<svg viewBox="0 0 280 238" aria-hidden="true"><defs>${lin
 
 // ── fx-991ES PLUS, first edition ──
 const es1Rail = 'M14 .7Q50-.7 86 .7Q96 1.200 97.400 11C99 40 100 90 100 125C100 150 99.400 168 98.400 178Q96 193 84 199.500Q50 211.500 16 199.500Q4 193 1.600 178C.6 168 0 150 0 125C0 90 1 40 2.600 11Q4 1.200 14 .7Z';
+/** Its cover, from a photo: narrow above, a shoulder at the waist, and two long creases that follow it down. */
+const es1Lid = 'M15 1.200Q50-1.600 85 1.200Q94 2 94.800 11C96 40 96.600 60 96.800 76C97 85 100.600 90 100.600 104C100.800 130 100.200 160 98.600 178Q96 193 84 199.500Q50 211.500 16 199.500Q4 193 1.400 178C-.2 160-.8 130-.6 104C-.6 90 3 85 3.200 76C3.400 60 4 40 5.200 11Q6 2 15 1.200Z';
+const creases = ['#fff" opacity=".1" transform="translate(.4 0)', '#000" opacity=".26'].map((c) => `<path d="M16.500 19C16 46 17.500 66 21.500 88C25.500 110 27.500 132 26.500 180M83.500 19C84 46 82.500 66 78.500 88C74.500 110 72.500 132 73.500 180" fill="none" stroke-width=".4" stroke-linecap="round" stroke="${c}"/>`).join('');
 const es1Top = 'M14 2.400Q50 1 86 2.400Q94.600 2.800 95.600 11.500C96.800 34 96.800 55 95.600 72Q94.600 82.600 86 84.800L71 86.300Q66.500 86.800 63.500 91Q50 106 36.500 91Q33.500 86.800 29 86.300L14 84.800Q5.400 82.600 4.400 72C3.200 55 3.200 34 4.400 11.500Q5.400 2.800 14 2.400Z';
 const es1Face = 'M4.300 60C4.600 84 6.600 104 7.300 128C8 150 7.800 168 8.400 178Q10 192.500 21 197Q50 206.500 79 197Q90 192.500 91.600 178C92.200 168 92 150 92.700 128C93.400 104 95.400 84 95.700 60Z';
 const ES1: Skin = {
@@ -260,10 +266,13 @@ const ES1: Skin = {
     <path d="${rr(10.3, 29.9, 79, 32.7, 1)}" fill="#1f211e"/>
     <path d="${rr(44.2, 6.6, 43.8, 18, 2.6)}" fill="none" stroke="#fff" stroke-width=".55" opacity=".9"/>${solarSvg([45.6, 8, 41, 15.2])}
     ${logo(13.6, 7.8, 21.5)}${txt('fx-991ES PLUS', 11, 21.7, 4.7, `${MATH} ${wide(25.6)}`)}${word('NATURAL-V.P.A.M.', 8.4, 24.2, 32, 2.7, { c: '#2f5f96', sw: 1.9, skew: 12 })}<g font-family="CalcClassic,sans-serif" font-weight="600">${txt('TWO WAY POWER', 64.400, 27.600, 2.200, wide(21.5))}</g>`),
-  cover: cover(207, es1Rail, [[14, 28], [86, 28], [12, 178], [88, 178]], { logo: [36, 58, 28] }),
+  cover: cover(207, es1Lid, [[17, 12.4], [83, 12.4], [14.5, 185], [85.5, 185]], { logo: [35.5, 36.5, 29], ridge: creases }), inside: es1Inside(es1Lid),
 };
 
 // ── second editions: fx-991ES PLUS and fx-100MS ──
+/** Their cover, from photos: it wraps the whole top, steps out at a shoulder, and ends below in a leg at each corner. */
+const s2Lid = 'M12-.4H88Q97.800-.4 97.800 9.500V50C97.800 54.500 100.700 55 100.700 60V201Q100.700 211.900 92 211.900Q88.500 211.900 86.500 210Q84.500 208.200 80 208.200H20Q15.500 208.200 13.500 210Q11.500 211.900 8 211.900Q-.7 211.900-.7 201V60C-.7 55 2.200 54.500 2.200 50V9.500Q2.200-.4 12-.4Z';
+const s2Cover = cover(211, s2Lid, [[17, 12.5], [83, 12.5], [17, 194.5], [83, 194.5]], { logo: [37, 44, 26] });
 const slab = (H: number, i: number, r: number) => `M${i + r} ${i * 1.1}Q50 ${i * 1.1 - 0.8} ${100 - i - r} ${i * 1.1}Q${100 - i} ${i * 1.1} ${100 - i} ${r + i}V${H - i - r}Q${100 - i} ${H - i} ${100 - i - r} ${H - i}Q50 ${H - i + 0.8} ${i + r} ${H - i}Q${i} ${H - i} ${i} ${H - i - r}V${r + i}Q${i} ${i * 1.1} ${i + r} ${i * 1.1}Z`;
 /** The hollow under the arrow keys: a flat oval with a lattice of small domes that catch the light. */
 const DOMES: [number, number, number][] = [[6.2, -5.7, 1], [9.4, -4.2, 0.8], [3.1, -0.5, 0.95], [6.2, 5, 0.9], [9.2, 6.4, 0.65], [6.2, 8, 0.6], [3.3, 3, 0.6], [3.4, -3.6, 0.5]];
@@ -285,14 +294,14 @@ const ES2: Skin = {
   sci: { y: [99.2, 111.4, 123.5, 135.7], x: [14.5, 28.8, 43, 57.2, 71.3, 85.5], w: 11.6, h: 7.6 },
   num: { y: [151.3, 166.2, 181, 195.7], x: [16.2, 33.2, 50.1, 67.2, 84.2], w: 14.6, h: 10.5 },
   svg: second('var(--body)', 211, `${logo(12, 9.6, 23)}<g font-family="CalcSecond,sans-serif">${txt('fx-991ES PLUS', 10.200, 20.600, 3.800, wide(26) + ' font-weight="700" stroke="var(--plate)" stroke-width=".12"')}${txt('2nd edition', 74.600, 28.800, 2.600, wide(15.4))}</g>${word('NATURAL-V.P.A.M.', 8.900, 22.700, 30.500, 2.300, { sw: 1.7, skew: 12 })}`, bezel(9.9, 33, 80.8, 31.8) + solarSvg([44, 6.6, 43.4, 17.6])),
-  cover: cover(211, gripped(211), [[12, 21], [88, 21], [12, 190], [88, 190]], { logo: [38, 24, 24] }),
+  cover: s2Cover, inside: es2Inside(s2Lid),
 };
 const MS2: Skin = {
   h: 211, lcd: [10.2, 36.7, 80, 24], fill: ['var(--body)', 'var(--body)'], at: S2AT,
   sci: { y: [98.9, 111, 123, 135.1], x: [14.8, 29, 43.2, 57.4, 71.6, 85.8], w: 11.8, h: 7.5 },
   num: { y: [150.8, 165.6, 180.4, 195], x: [16.4, 33.3, 50.3, 67.2, 84.2], w: 14.6, h: 10.3 },
   svg: second('var(--body)', 211, `${logo(10, 9.6, 24)}<g font-family="CalcSecond,sans-serif">${txt('fx-100MS', 72.200, 13.400, 4, wide(17.8) + ' stroke="var(--plate)" stroke-width=".14"')}${txt('2nd edition', 74.900, 31.900, 2.700, wide(15.8))}</g>${word('S-V.P.Λ.M.', 34.800, 24.800, 31, 3, { sw: 2.3 })}`, bezel(10.2, 36.7, 80, 24)),
-  cover: cover(211, gripped(211), [[12, 21], [88, 21], [12, 190], [88, 190]], { logo: [38, 24, 24] }),
+  cover: s2Cover, inside: ms2Inside(s2Lid),
 };
 
 // ── fx-991EX ──

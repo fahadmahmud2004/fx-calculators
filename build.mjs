@@ -4,12 +4,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-// stylesheets become text with the fonts inside, so one file carries everything
+// stylesheets become text with the fonts and pictures inside, so one file carries everything
 const css = {
   name: 'css-text',
   setup(b) {
     b.onLoad({ filter: /\.css$/ }, async ({ path }) => {
-      const r = await build({ entryPoints: [path], bundle: true, minify: true, write: false, loader: { '.woff2': 'dataurl' }, target: 'safari15.4' });
+      const r = await build({ entryPoints: [path], bundle: true, minify: true, write: false, loader: { '.woff2': 'dataurl', '.webp': 'dataurl' }, target: 'safari15.4' });
       return { contents: r.outputFiles[0].text, loader: 'text' };
     });
   },

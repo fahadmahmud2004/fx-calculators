@@ -281,12 +281,19 @@
 .cclip { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .cov { position: absolute; left: 0; top: 0; width: calc(100*var(--u)); height: calc(var(--h) * var(--u)); visibility: hidden; pointer-events: auto; cursor: grab; touch-action: none; will-change: transform; } .cov:active { cursor: grabbing; }
 .cov::after { content: ''; position: absolute; inset: calc(1*var(--u)); border-radius: calc(9*var(--u)); pointer-events: none; background: radial-gradient(70% 30% at 45% 22%, rgba(255,255,255,.14), transparent 75%); }
+/* taken off and turned over: beside the calculator where there is room, over it on a phone */
+.lid { position: absolute; left: 0; top: 0; width: calc(100*var(--u)); height: calc(var(--h) * var(--u)); z-index: 6; perspective: calc(420*var(--u)); cursor: pointer; touch-action: pan-y; }
+.turn, .turn > div { position: absolute; inset: 0; } .turn { transform-style: preserve-3d; } .turn > div { -webkit-backface-visibility: hidden; backface-visibility: hidden; } .in { transform: rotateY(180deg); }
+.in::before { content: ''; position: absolute; inset: calc(6*var(--u)); border-radius: calc(12*var(--u)); box-shadow: 0 calc(1*var(--u)) calc(3*var(--u)) calc(2*var(--u)) rgba(0,0,0,.42), 0 calc(3*var(--u)) calc(7*var(--u)) calc(2*var(--u)) rgba(0,0,0,.3); }
+.m-991es.classic .in::before { border-radius: calc(12*var(--u)) calc(12*var(--u)) calc(34*var(--u)) calc(34*var(--u)) / calc(12*var(--u)) calc(12*var(--u)) calc(22*var(--u)) calc(22*var(--u)); }
+.still .out { display: none; } .still .turn { transform-style: flat; } .still .in { transform: none; } .lid .b { font-size: .72em; }
+.mach, .cclip, .lid { transition: transform .5s ease-in-out, opacity .3s ease; } .under > .mach { opacity: 0; transition-delay: .25s; } .beside > .mach, .beside > .cclip { transform: translateX(calc(-53*var(--u))); } .beside > .lid { transform: translateX(calc(53*var(--u))); }
 
 /* ── the phone is the calculator ── */
 .cfull { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; background: #0b0b0c; overflow: hidden; overscroll-behavior: none; touch-action: none; }
 .cfull .c-host { width: 100%; } .cfull .dev { width: 100%; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,.45), transparent 3%, transparent 97%, rgba(0,0,0,.45)), linear-gradient(180deg, var(--f1) 0 32%, var(--f2) 38%); }
-.cfull .mach, .cfull .cov { left: 50%; margin-left: calc(-50*var(--u)); top: calc((100% - var(--h) * var(--u)) / 2); } .cfull .base .shade { display: none; } 
-@media (prefers-reduced-motion: reduce) { .cur { animation: none; }  }
+.cfull .mach, .cfull .cov, .cfull .lid { left: 50%; margin-left: calc(-50*var(--u)); top: calc((100% - var(--h) * var(--u)) / 2); } .cfull .base .shade { display: none; } 
+@media (prefers-reduced-motion: reduce) { .cur { animation: none; } .mach, .cclip, .lid { transition: none; } }
 /* the menu of the EX, laid out in the dots of its own display */
 .m-991ex .scr.grid { padding: 0; } .m-991ex .ic { --d: calc(0.423*var(--u)); width: calc(var(--d) * 192); margin: 0 auto; padding: 0; gap: 0; grid-template-columns: repeat(4, 1fr); }
 .m-991ex .ic > span { display: block; height: calc(var(--d) * 24); } .m-991ex .ic > span:nth-child(n + 5) { height: calc(var(--d) * 23); }
