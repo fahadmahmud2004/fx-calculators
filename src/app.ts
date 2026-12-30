@@ -444,7 +444,7 @@ export class App {
     };
     const isNav = (k: Key) => ['up', 'down', 'left', 'right', 'ok', 'pgup', 'pgdn'].includes(k.id);
     const place = ([x, y, w, h]: number[]) => `left:calc(${x}*var(--u));top:calc(${y}*var(--u));width:calc(${w}*var(--u));height:calc(${h}*var(--u))`;
-    this.host.innerHTML = `<div class="dev m-${m.id} e-${ed}${classic ? ' classic' : ' second'}${m.id === '991ex' || cw ? ' hi' : ''}" lang="en" role="group" aria-label="${m.name}" style="--h:${sk.h};--f1:${sk.fill[0]};--f2:${sk.fill[1]}">
+    this.host.innerHTML = `<div class="dev m-${m.id} e-${ed}${classic ? ' classic' : ' second'}${m.id === '991ex' || cw ? ' hi' : ''}" lang="en" role="group" aria-label="${m.name}" style="--h:${sk.h}">
       <div class="mach">${cw ? tongue() : ''}<div class="base"><div class="shade"></div>${sk.svg}</div>
         ${sk.solar ? `<div class="sol" style="${place(sk.solar)}"><i class="beam"></i></div>` : ''}<div class="shine"><i class="beam"></i></div>
         <div class="plate" data-plate style="height:calc(${sk.lcd[1] - 2}*var(--u))"></div>
@@ -535,6 +535,9 @@ export class App {
       if (an.scrollLeft < room - 2) put('M1.500 2.500 7.500 6.500 1.500 10.500z', 'right');
       if (an.scrollLeft > 2) put('M7.500 2.500 1.500 6.500 7.500 10.500z', 'left');
     } else if (an?.className.startsWith('an')) {
+      // a number being typed here leaves room for its cursor, so the cursor neither moves nor shrinks it
+      const typing = an.querySelector<HTMLElement>('[data-cur]');
+      if (typing) an.style.paddingRight = `${Math.ceil(typing.offsetWidth)}px`;
       const size = parseFloat(getComputedStyle(an).fontSize);
       let k = Math.max(0.55, Math.min(1, an.clientWidth / an.scrollWidth));
       // a tall matrix takes the room under the line that was typed
@@ -566,6 +569,12 @@ export class App {
     if (ll) ll.scrollTop = ll.scrollHeight;
     const cur = this.body.querySelector<HTMLElement>('[data-cur]');
     for (let p = cur?.parentElement; cur && p && p !== this.dev; p = p.parentElement) {
+      // a box as wide as its number grows by the cursor, which would else push the first digit out
+      const css = getComputedStyle(p), own = p.style.paddingRight;
+      if (css.overflowX !== 'visible' && p.scrollWidth > p.clientWidth && p.scrollWidth - p.clientWidth <= cur.offsetWidth + 1) {
+        p.style.paddingRight = `${parseFloat(css.paddingRight) + cur.offsetWidth + 1}px`;
+        if (p.scrollWidth > p.clientWidth) p.style.paddingRight = own;
+      }
       if (p.scrollWidth <= p.clientWidth && p.scrollHeight <= p.clientHeight) continue;
       const a = cur.getBoundingClientRect(), b = p.getBoundingClientRect();
       if (this.model.id === '100ms' && p.className === 'ex') {

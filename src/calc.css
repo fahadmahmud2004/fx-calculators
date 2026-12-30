@@ -15,7 +15,7 @@
 .case, .cvs { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block; pointer-events: none; }
 /* The body is painted once into a layer of its own; keys and display move above it. */
 .base { position: absolute; inset: 0; will-change: transform; pointer-events: none; }
-.shade { position: absolute; inset: calc(3*var(--u)) calc(2.5*var(--u)) calc(2*var(--u)); border-radius: calc(9*var(--u)); box-shadow: 0 calc(1*var(--u)) calc(2*var(--u)) calc(1.5*var(--u)) rgba(0,0,0,.4), 0 calc(3.5*var(--u)) calc(5*var(--u)) calc(1*var(--u)) rgba(0,0,0,.3); }
+.base .shade { background: rgba(0,0,0,.5); } .shade { position: absolute; inset: calc(3*var(--u)) calc(2.5*var(--u)) calc(2*var(--u)); border-radius: calc(9*var(--u)); box-shadow: 0 calc(1*var(--u)) calc(2*var(--u)) calc(1.5*var(--u)) rgba(0,0,0,.4), 0 calc(3.5*var(--u)) calc(5*var(--u)) calc(1*var(--u)) rgba(0,0,0,.3); }
 .m-991es.classic .shade { inset: calc(4*var(--u)) calc(4*var(--u)) calc(6*var(--u)); border-radius: calc(12*var(--u)) calc(12*var(--u)) calc(30*var(--u)) calc(30*var(--u)) / calc(12*var(--u)) calc(12*var(--u)) calc(18*var(--u)) calc(18*var(--u)); } .m-100ms.classic .shade { inset: calc(4*var(--u)) calc(4.5*var(--u)) calc(5.5*var(--u)); }
 .plate { position: absolute; left: 0; right: 0; top: 0; touch-action: none; }
 .sol, .shine, .glare { overflow: hidden; pointer-events: none; contain: strict; }
@@ -198,12 +198,12 @@
 /* ── second editions ── */
 .m-991es.second, .m-100ms.second { --kf: CalcSecond; font-weight: 400; --plate: #cfcfce; --lt: #d3d3d2; --hl: .18; --wl: .07; } .m-991es.second .lg, .m-100ms.second .lg { font-weight: 600; font-size: calc(2.45*var(--u)); }
 .m-991es.second .sk, .m-100ms.second .sk { --r: calc(1.5*var(--u)); font-size: calc(4*var(--u)); } .m-991es.second .nk, .m-100ms.second .nk { --r: calc(1.8*var(--u)); font-size: calc(7.4*var(--u)); } .m-991es.second .k-del .nk, .m-991es.second .k-ac .nk, .m-100ms.second .k-del .nk, .m-100ms.second .k-ac .nk { font-size: calc(5.7*var(--u)); } .m-991es.second .k-ans .nk, .m-100ms.second .k-ans .nk { font-size: calc(5.4*var(--u)); } .m-991es.second .k-exp .nk, .m-100ms.second .k-exp .nk { font-size: calc(4.9*var(--u)); }
-.m-991es.e-black { --body: #252526; --edge: #101011; --ls: #cda63b; --la: #d8508a; --lb: #4f9fd8; --cv: #262627; }
-.m-991es.e-black .sk { --ct: #e8e8e7; --e1: #5b5b5d; --e2: #161617; --e3: #050505; --c1: #323234; --c2: #262627; }
-.m-991es.e-black .nk { --ct: #f3f3f2; --e1: #a3a3a5; --e2: #3a3a3c; --e3: #0c0c0d; --c1: #6c6c6e; --c2: #59595b; --hl: .3; }
-.m-991es.e-black .nk.del { --e1: #cbe07d; --e2: #55701a; --e3: #1f2a08; --c1: #9dbb3c; --c2: #87a62c; --ct: #fff; }
-.m-100ms.e-black { --body: #4e4b45; --edge: #35332f; --ls: #cfae3f; --la: #cf4a63; --lb: #86b05a; --lb2: #5fa0dc; --hk: #7aa7e8; --cv: #4a4741; --tg: calc(1.5*var(--u)); }
-.m-100ms.e-black .key { --e1: #75726b; --e2: #24221f; --e3: #100f0d; --c1: #44413c; --c2: #393632; --ct: #e9e8e4; } .m-100ms.e-black .nk { --c1: #45423d; --c2: #383531; } .m-100ms.e-black .nk.del { --ct: #cf3f55; }
+.m-991es.e-black { --body: #2b2a2a; --edge: #121111; --ls: #cda63b; --la: #d8508a; --lb: #4f9fd8; --cv: #262627; }
+.m-991es.e-black .sk { --ct: #e8e8e7; --e1: #5b5b5d; --e2: #161617; --e3: #050505; --c1: #262525; --c2: #1e1d1d; }
+.m-991es.e-black .nk { --ct: #f3f3f2; --e1: #a3a3a5; --e2: #3a3a3c; --e3: #0c0c0d; --c1: #6b696a; --c2: #5b595a; --hl: .16; }
+.m-991es.e-black .nk.del { --e1: #cbe07d; --e2: #55701a; --e3: #1f2a08; --c1: #98ae3f; --c2: #869c31; --ct: #fbfbf4; }
+.m-100ms.e-black { --body: #4a4643; --edge: #2b2927; --ls: #cfae3f; --la: #cf4a63; --lb: #86b05a; --lb2: #5fa0dc; --hk: #7aa7e8; --cv: #4a4741; --tg: calc(1.5*var(--u)); }
+.m-100ms.e-black .key { --e1: #75726b; --e2: #24221f; --e3: #100f0d; --c1: #3a3735; --c2: #302d2c; --ct: #dedddb; } .m-100ms.e-black .nk { --c1: #3c3937; --c2: #322f2d; } .m-100ms.e-black .nk.del { --ct: #cf3f55; }
 
 /* the outer corners of both key blocks are cut rounder */
 .second:not(.m-991cw) .k-n7 .nk { border-top-left-radius: calc(3.6*var(--u)); } .second:not(.m-991cw) .k-ac .nk { border-top-right-radius: calc(3.6*var(--u)); } .second:not(.m-991cw) .k-n0 .nk { border-bottom-left-radius: calc(3.4*var(--u)); } .second:not(.m-991cw) .k-eq .nk { border-bottom-right-radius: calc(3.4*var(--u)); }
@@ -224,8 +224,8 @@
 .m-991ex { --kf: CalcEx; font-weight: 400; } .m-991ex .key { --hl: .3; } .m-991ex .sk { --r: calc(1.6*var(--u)); } .m-991ex .nk { --r: calc(1.35*var(--u)); font-size: calc(7*var(--u)); } .m-991ex .topc { --tg: calc(2.6*var(--u)); }
 .m-991ex.e-black { --body: #131618; --well: #101315; --edge: #eceae5; --edge2: #b3b1ab; --cv: #e6e4de; --plate: #dde3e2; --series: #d2578a; --lt: #e2e6e6; --ls: #d0b945; --la: #dc5b98; --lb: #35a0e2; --hk: #35a0e2; --sol1: #9c927d; --sol2: #8a816d; --sol3: #766e5c; }
 .m-991ex.e-black .sk { --ct: #f2f2f2; --e1: #55595c; --e2: #090a0b; --e3: #020202; --c1: #1f2224; --c2: #141617; --hl: .17; }
-.m-991ex.e-black .nk { --ct: #17191a; --e1: #fdfdfb; --e2: #b9b7a8; --e3: #55544c; --c1: #eceeea; --c2: #dee0dc; --hl: 1; }
-.m-991ex.e-black .nk.del { --ct: #f0f4fc; --e1: #5f8fe8; --e2: #0f2f7c; --e3: #081a48; --c1: #2059c0; --c2: #184aa8; --hl: .4; }
+.m-991ex.e-black .nk { --ct: #17191a; --e1: #fdfdfb; --e2: #b9b7a8; --e3: #55544c; --c1: #edede9; --c2: #e0e0dc; --hl: .8; }
+.m-991ex.e-black .nk.del { --ct: #f0f4fc; --e1: #5f8fe8; --e2: #0f2f7c; --e3: #081a48; --c1: #2453ab; --c2: #1c4597; --hl: .28; }
 .m-991ex .k-n7 .nk, .m-991ex .k-optn .sk, .m-991ex .k-sto .sk { border-top-left-radius: calc(3.6*var(--u)); } .m-991ex .k-ac .nk, .m-991ex .k-x .sk { border-top-right-radius: calc(3.6*var(--u)); } .m-991ex .k-n0 .nk { border-bottom-left-radius: calc(3.4*var(--u)); } .m-991ex .k-eq .nk { border-bottom-right-radius: calc(3.4*var(--u)); }
 .m-991ex .h-s { --hk: #7a57b5; }
 .m-991ex .nv { background: none; box-shadow: none; pointer-events: none; } .m-991ex .nv::before, .m-991ex .nv .cap::after { content: none; }
@@ -248,11 +248,11 @@
 
 /* ── fx-991CW ── */
 .m-991cw { --kf: CalcCw; font-weight: 500; --wl: .09; } .m-991cw .key { --r: 50%; } .m-991cw .sk { font-size: calc(4.3*var(--u)); } .m-991cw .nk { font-size: calc(7.6*var(--u)); } .m-991cw .k-exp .nk { font-size: calc(5*var(--u)); } .m-991cw .k-eq .nk, .m-991cw .k-ac .nk { font-size: calc(5.6*var(--u)); } .m-991cw .k-del .nk { font-size: calc(5*var(--u)); } .m-991cw .k-log .sk { font-size: calc(3.6*var(--u)); } .m-991cw .k-ans .sk { font-size: calc(4*var(--u)); } .m-991cw .top, .m-991cw .nv { font-size: calc(4.4*var(--u)); }
-.m-991cw.e-black { --body: #262628; --edge: #17171a; --edge2: #2c2c2f; --cv: #29292b; --well: #101012; --plate: #d6d6d6; --lt: #d9d9d9; --ls: #c9ab62; }
-.m-991cw.e-black .key { --ct: #e4e4e4; --e1: #77777c; --e2: #232325; --e3: #070708; --c1: #57575b; --c2: #505054; --hl: .22; } .m-991cw.e-black .nv, .m-991cw.e-black .k-on .top, .m-991cw.e-black .k-home .top, .m-991cw.e-black .k-settings .top, .m-991cw.e-black .k-back .top { --e1: #4a4a4d; --e2: #0e0e0f; --c1: #323234; --c2: #2b2b2d; --ct: #0b0b0c; --cl: rgba(255,255,255,.26); --hl: .16; }
-.m-991cw.e-black .top.shift { --e1: #efe2bd; --e2: #6f5d34; --e3: #2e2612; --c1: #d2bb7c; --c2: #c5ad6c; --ct: #7d6630; --cl: rgba(255,250,225,.6); --hl: .6; }
-.m-991cw.e-pink { --body: #e9b6bf; --edge: #dfa5b0; --edge2: #c98d99; --cv: #e2a9b4; --well: #e6b0ba; --plate: #3b3338; --lt: #3f353b; --ls: #6a4a9c; --cross: .1; --crossw: .5; --wa: .2; --wl: .4; }
-.m-991cw.e-pink .key { --ct: #2f2b30; --e1: #fff; --e2: #b9aeb4; --e3: #a07f88; --c1: #fdfbfc; --c2: #f0ebee; --hl: 1; } .m-991cw.e-pink .nv, .m-991cw.e-pink .k-on .top, .m-991cw.e-pink .k-home .top, .m-991cw.e-pink .k-settings .top, .m-991cw.e-pink .k-back .top { --e1: #f6d3d9; --e2: #c08a96; --e3: #a8727e; --c1: #ecbcc5; --c2: #e4aeb8; --ct: #b97f8b; --hl: .6; }
+.m-991cw.e-black { --body: #29292a; --edge: #1b1b1c; --edge2: #303031; --cv: #333335; --well: #2a2a2b; --sol1: #54453a; --sol2: #43362d; --sol3: #372c25; --soll: #1c1512; --plate: #d6d6d6; --lt: #d9d9d9; --ls: #c9ab62; }
+.m-991cw.e-black .key { --ct: #e4e4e4; --e1: #77777c; --e2: #232325; --e3: #070708; --c1: #5a5b5c; --c2: #4e4f50; --hl: .1; } .m-991cw.e-black .nv, .m-991cw.e-black .k-on .top, .m-991cw.e-black .k-home .top, .m-991cw.e-black .k-settings .top, .m-991cw.e-black .k-back .top { --e1: #4a4a4d; --e2: #0e0e0f; --c1: #2c2c2d; --c2: #252526; --ct: #080808; --cl: rgba(255,255,255,.2); --hl: .1; }
+.m-991cw.e-black .top.shift { --e1: #efe2bd; --e2: #6f5d34; --e3: #2e2612; --c1: #c9b06c; --c2: #ab914d; --ct: #6d5826; --cl: rgba(255,248,215,.55); --hl: .3; }
+.m-991cw.e-pink { --body: #e4bbc2; --edge: #dcaeb6; --edge2: #c4929c; --cv: #dfb3bb; --well: #e2b7be; --sol1: #54453a; --sol2: #43362d; --sol3: #372c25; --soll: #1c1512; --gap: .3; --gapl: .5; --lipd: .22; --lipl: .5; --crossl: .25; --plate: #3b3338; --lt: #3f353b; --ls: #6a4a9c; --cross: .1; --crossw: .5; --wa: .2; --wl: .4; }
+.m-991cw.e-pink .key { --ct: #2f2b30; --e1: #fff; --e2: #b9aeb4; --e3: #a07f88; --c1: #fdfbfc; --c2: #f0ebee; --hl: 1; } .m-991cw.e-pink .nv, .m-991cw.e-pink .k-on .top, .m-991cw.e-pink .k-home .top, .m-991cw.e-pink .k-settings .top, .m-991cw.e-pink .k-back .top { --e1: #f6d3d9; --e2: #c08a96; --e3: #a8727e; --c1: #e6bfc6; --c2: #ddb1b9; --ct: #b5818c; --hl: .6; }
 .m-991cw.e-pink .top.shift { --e1: #b59ad8; --e2: #56378a; --e3: #3c2463; --c1: #8a68bd; --c2: #7552aa; --ct: #efe6fb; --hl: .5; }
 .m-991cw .skc .lg, .m-991cw .nkc .lg { left: calc(-3.7*var(--u)); right: auto; bottom: auto; top: calc(-2.6*var(--u)); justify-content: flex-start; font-size: calc(2.6*var(--u)); } .m-991cw .skc .lg { left: calc(-2.9*var(--u)); top: calc(-2.9*var(--u)); }
 .m-991cw .skc .lg::after, .m-991cw .nkc .lg::after { content: ''; position: absolute; left: calc(0.5*var(--u)); top: calc(3.3*var(--u)); width: calc(1.1*var(--u)); height: calc(2*var(--u)); border: solid var(--ls); border-width: 0 0 calc(0.28*var(--u)) calc(0.28*var(--u)); }
@@ -291,9 +291,9 @@
 .mach, .cclip, .lid { transition: transform .5s ease-in-out, opacity .3s ease; } .under > .mach { opacity: 0; transition-delay: .25s; } .beside > .mach, .beside > .cclip { transform: translateX(calc(-53*var(--u))); } .beside > .lid { transform: translateX(calc(53*var(--u))); }
 
 /* ── the phone is the calculator ── */
-.cfull { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; background: #0b0b0c; overflow: hidden; overscroll-behavior: none; touch-action: none; }
-.cfull .c-host { width: 100%; } .cfull .dev { width: 100%; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,.45), transparent 3%, transparent 97%, rgba(0,0,0,.45)), linear-gradient(180deg, var(--f1) 0 32%, var(--f2) 38%); }
-.cfull .mach, .cfull .cov, .cfull .lid { left: 50%; margin-left: calc(-50*var(--u)); top: calc((100% - var(--h) * var(--u)) / 2); } .cfull .base .shade { display: none; } 
+.cfull { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; background: Canvas; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+.cfull .c-host { width: 100%; } .cfull .dev { width: 100%; height: 100%; }
+.cfull .mach, .cfull .cov, .cfull .lid { left: 50%; margin-left: calc(-50*var(--u)); top: calc(var(--st, 0px) + (100% - var(--st, 0px) - var(--sb, 0px) - var(--h) * var(--u)) / 2); } 
 @media (prefers-reduced-motion: reduce) { .cur { animation: none; } .mach, .cclip, .lid { transition: none; } }
 /* the menu of the EX, laid out in the dots of its own display */
 .m-991ex .scr.grid { padding: 0; } .m-991ex .ic { --d: calc(0.423*var(--u)); width: calc(var(--d) * 192); margin: 0 auto; padding: 0; gap: 0; grid-template-columns: repeat(4, 1fr); }
@@ -319,7 +319,7 @@
 /* the keys of the EX are not flat: the white and blue ones dip in the middle, the black ones swell.
    One large ellipse draws the ridge where the top turns into the front wall. */
 .m-991ex :is(.sk, .nk) .cap { inset: 0; padding-bottom: var(--wh); }
-.m-991ex .nk .cap { --lip: rgba(255,255,255,.7);
+.m-991ex .nk .cap { --lip: rgba(255,255,255,.55);
   background: radial-gradient(calc(37*var(--u)) calc(12*var(--u)) at 50% calc(100% - var(--wh) - calc(11.87*var(--u))), transparent 96.8%, var(--lip) 98.8%, var(--e2) 100.8%), radial-gradient(calc(37*var(--u)) calc(12*var(--u)) at 50% calc(-11.6*var(--u)), var(--far, rgba(255,255,255,.5)) 97%, transparent 101%), linear-gradient(90deg, rgba(40,44,36,.075), rgba(40,44,36,.02) 28%, rgba(255,255,255,0) 52%, var(--sheen, rgba(255,255,255,.28)) 84%, rgba(255,255,255,.1)), linear-gradient(180deg, var(--c1), var(--c2)); }
 .m-991ex .nk.del .cap { --lip: rgba(150,185,255,.38);
   background: radial-gradient(calc(37*var(--u)) calc(12*var(--u)) at 50% calc(100% - var(--wh) - calc(11.87*var(--u))), transparent 96.8%, var(--lip) 98.8%, var(--e2) 100.6%), linear-gradient(90deg, rgba(0,0,20,.11), rgba(0,0,20,.02) 30%, rgba(255,255,255,0) 52%, rgba(255,255,255,.07) 84%, rgba(255,255,255,.03)), linear-gradient(180deg, var(--c1), var(--c2)); }
@@ -488,3 +488,19 @@
 .m-100ms.second :is(.k-comma, .k-dms) .sk { font-size: calc(5.6*var(--u)); } .m-100ms.second .k-pow .sk { font-size: calc(6*var(--u)); } .m-100ms.second .k-frac .sk .ci { letter-spacing: .02em; } .m-100ms.second .k-frac small { font-size: .84em; margin-left: .16em; } .lg .kf.h { margin-left: .25em; }
 :is(.m-991es, .m-100ms).second .cap i.v { -webkit-text-stroke: .025em var(--c1); }
 .m-991es .lg .kf.b { transform: translateY(-.14em); }
+/* ── finish of the CW, from photos of real ones: flat, matt key tops with one soft edge, black round the foot,
+   and pictures cut into the dark keys that catch a little light on their lower side ── */
+.m-991cw .key { --wh: calc(.8*var(--u)); } .m-991cw .nk { --wh: calc(1.1*var(--u)); } .m-991cw.e-black .key { --e2: #161617; --e3: #050505; --wa: .8; }
+.m-991cw .cap { background: linear-gradient(168deg, var(--c1), var(--c2)); }
+.m-991cw :is(.sk, .nk, .top, .k-ok .nv, .k-up .nv, .k-down .nv, .k-left .nv, .k-right .nv) .cap { box-shadow: 0 var(--wh) 0 var(--e2), 0 calc(var(--wh) + .25*var(--u)) calc(.15*var(--u)) var(--e3), 0 calc(var(--wh) + .8*var(--u)) calc(.9*var(--u)) rgba(0,0,0,.4), inset 0 0 calc(.22*var(--u)) calc(.12*var(--u)) rgba(0,0,0,var(--rb, .3)), inset 0 calc(.42*var(--u)) calc(.35*var(--u)) rgba(255,255,255,var(--hl)), inset 0 calc(-.5*var(--u)) calc(.6*var(--u)) rgba(0,0,0,var(--lo, .16)); }
+.m-991cw .key.key.dn .cap { box-shadow: 0 calc(.35*var(--u)) 0 var(--e2), 0 calc(.6*var(--u)) calc(.4*var(--u)) rgba(0,0,0,.5), inset 0 0 calc(.22*var(--u)) calc(.12*var(--u)) rgba(0,0,0,var(--rb, .3)); }
+.m-991cw.e-pink .cap { --rb: .1; --lo: .05; } .m-991cw .shift .cap { --rb: .2; background: linear-gradient(155deg, var(--c1), var(--c2)); }
+.m-991cw .k-pgup .cap { background: linear-gradient(180deg, var(--c1), var(--c2)); }
+.m-991cw .k-pgdn .cap { background: var(--c2); }
+/* ON has a notch cut into its far edge */
+.m-991cw .tick { position: absolute; left: 50%; top: 0; margin: 0 0 0 calc(-.8*var(--u)); width: calc(1.6*var(--u)); height: calc(2.7*var(--u)); border-radius: 0 0 calc(.8*var(--u)) calc(.8*var(--u)); background: rgba(0,0,0,var(--notch, .5)); opacity: 1; box-shadow: inset calc(.22*var(--u)) calc(.1*var(--u)) calc(.2*var(--u)) rgba(0,0,0,var(--notch, .5)), 0 calc(.18*var(--u)) 0 var(--cl, rgba(255,255,255,.5)); } .m-991cw.e-pink .tick { --notch: .13; }
+/* ── finish of the second editions, from photos: satin keys standing in a narrow black gap, a soft edge instead of a bright bevel ── */
+.second:not(.hi) :is(.sk, .nk) .cap { box-shadow: 0 var(--wh) 0 var(--e2), 0 calc(var(--wh) + .25*var(--u)) calc(.1*var(--u)) var(--e3), 0 calc(var(--wh) + .8*var(--u)) calc(.8*var(--u)) rgba(0,0,0,.38), inset 0 0 calc(.2*var(--u)) calc(.1*var(--u)) rgba(0,0,0,var(--rb, .28)), inset 0 calc(.36*var(--u)) calc(.3*var(--u)) rgba(255,255,255,var(--hl)), inset 0 calc(-.4*var(--u)) calc(.5*var(--u)) rgba(0,0,0,var(--lo, .14)); }
+.second:not(.hi) :is(.sk, .nk).dn .cap { box-shadow: 0 calc(.3*var(--u)) 0 var(--e2), 0 calc(.55*var(--u)) calc(.4*var(--u)) rgba(0,0,0,.5), inset 0 0 calc(.2*var(--u)) calc(.1*var(--u)) rgba(0,0,0,var(--rb, .28)); }
+.second:not(.hi).e-black { --wa: .85; } .second:not(.hi).e-black .sk { --hl: .1; --wh: calc(.75*var(--u)); } .second:not(.hi).e-black .nk { --wh: calc(1.15*var(--u)); } .m-100ms.e-black .nk { --hl: .1; }
+.second:not(.hi):is(.e-blue, .e-pink) { --rb: .12; --lo: .07; }

@@ -6,6 +6,8 @@ fx-991EX, fx-991CW, fx-991ES PLUS আর fx-100MS। প্রতিটা ব�
 
 বানিয়েছে **ফাহাদ মাহমুদ**, [Freaking Waves](https://freakingwaves.com)। সবার জন্য ফ্রি। কাজে লাগলে রিপোটায় একটা স্টার দিও, আর যেখানে বসাবে সেখানে ক্রেডিটের লাইনটা রেখো।
 
+**[এখনই চালিয়ে দেখো](https://bro.freakingwaves.com/calculator)**, চারটা মডেলই আছে, ফোনে বা কম্পিউটারে।
+
 [Read in English](README.md)
 
 ![চারটা মডেল পাশাপাশি](docs/hero.jpg)

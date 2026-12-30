@@ -175,10 +175,28 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
     clearTimeout(hint);
     hint = window.setTimeout(() => h.remove(), 2600);
   };
+  /** An iPhone app opened from the home screen reports a page shorter than its screen by
+      the height of the status bar, which left a bare strip below the machine. */
+  const tall = () => {
+    const s = innerWidth < innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    const short = s - innerHeight;
+    if ((navigator as { standalone?: boolean }).standalone && short > 0 && short < 80) stage.style.setProperty('--fh', `${s}px`);
+    else stage.style.removeProperty('--fh');
+  };
+  /** The colour the calculator already stands on, so full screen looks like the page, light or dark. */
+  const ground = () => {
+    for (let n: Node | null = stage; n; n = n.parentNode ?? (n as ShadowRoot).host ?? null) {
+      if (!(n instanceof Element)) continue;
+      const c = getComputedStyle(n).backgroundColor;
+      if (c && c !== 'transparent' && !/[,/] ?0\)$/.test(c)) return c;
+    }
+    return '';
+  };
   const leave = () => {
     if (!full) return;
     full = false;
     stage.classList.remove('cfull');
+    stage.style.background = '';
     el.classList.remove('big');
     lid.place();
     stage.removeAttribute('popover');
@@ -190,6 +208,8 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
   };
   const enter = () => {
     full = true;
+    tall();
+    stage.style.background = ground();
     stage.classList.add('cfull');
     lid.place();
     el.classList.add('big');
@@ -208,7 +228,7 @@ export function mountCalculator(el: HTMLElement, o: Options = {}) {
   window.addEventListener('popstate', () => full && leave(), { signal });
   document.addEventListener('fullscreenchange', () => !document.fullscreenElement && full && leave(), { signal });
   stage.addEventListener('click', (e) => full && (e.target as HTMLElement).closest('[data-plate]') && leave());
-  window.addEventListener('resize', () => (app.draw(), app.fit(), lid.place(), $('.c-menu').hidden || range()), { signal });
+  window.addEventListener('resize', () => (tall(), app.draw(), app.fit(), lid.place(), $('.c-menu').hidden || range()), { signal });
 
   root.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');

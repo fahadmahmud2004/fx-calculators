@@ -6,6 +6,8 @@ fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS, drawn key by key and set up to w
 
 Made by **Fahad Mahmud**, [Freaking Waves](https://freakingwaves.com). Free for everyone. If it helps you, give the repository a star and [keep the credit line](#credit-and-licence) where you use it.
 
+**[Try it now](https://bro.freakingwaves.com/calculator)**, all four models, on your phone or computer.
+
 [বাংলায় পড়ো](README.bn.md)
 
 ![fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS side by side](docs/hero.jpg)

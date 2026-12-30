@@ -30,9 +30,11 @@
 .c-menu.sizing { background: none; box-shadow: none; } .sizing .c-row { visibility: hidden; }
 .c-stage { padding-bottom: 2rem; }
 [hidden] { display: none !important; }
-.c-hint { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 5; padding: .8rem 1.2rem; border-radius: 999px; background: rgba(0,0,0,.82); color: #fff; font: 600 .95rem/1.2 var(--casio-font, system-ui); white-space: nowrap; pointer-events: none; }
-.c-stage.cfull { padding: 0; margin: 0; border: 0; width: auto; height: auto; max-width: none; max-height: none; color: inherit; --u: min(100vw / 100, (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 213); }
+.c-hint { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 5; padding: .8rem 1.2rem; border-radius: 24px; background: rgba(0,0,0,.82); color: #fff; font: 600 .95rem/1.2 var(--casio-font, system-ui); width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; text-align: center; pointer-events: none; }
+.c-stage.cfull { padding: 0; margin: 0; border: 0; width: auto; height: var(--fh, auto); max-width: none; max-height: none; color: inherit; --st: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --sb: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)); --u: min(100vw / 100, (var(--fh, 100dvh) - var(--st) - var(--sb)) / 213); }
 .cfull .c-host { height: 100%; }
+/* each machine by its own height: the EX is taller than the rest */
+.cfull .dev { --u: min(100vw / 100, (var(--fh, 100dvh) - var(--st) - var(--sb)) / (var(--h) + 2)); }
 /* a phone: the calculator above, its tools below */
 @container (max-width: 660px) {
   .c-bar { flex-wrap: wrap; gap: .3rem .5rem; width: min(100% - 8px, 430px); padding: .5rem; border-radius: 34px; }

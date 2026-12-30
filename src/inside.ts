@@ -48,8 +48,17 @@ function shell(h: number, d: string, detail: string, label: string, print: strin
 const dent = (d: string, w = 0.4) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" opacity=".16" transform="translate(0 .45)"/><path d="${d}" fill="none" stroke="#000" stroke-width="${w}" opacity=".5"/>`;
 const round = (x: number, y: number, w: number, h: number, r: number) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
 
-/** The ClassWiz covers: the bare shell. No photo of one was found, so there is nothing here but its shape. */
-export const blankInside = (h: number, d: string) => shell(h, d, '', '', '');
+/** The maker's mark, Freaking Waves' FW, sunk into the plastic below the print: a shadow under its upper edge, light on its lower one. */
+const FW = 'M0 0H196V47H50V118H163L180 171 203 134H241L272 184V0H324V249H242L218 197 193 249H149L118 167H50V249H0z';
+function sunk(y: number, w = 9.5) {
+  const k = w / 324, at = (dy: number) => `translate(${n2(50 - w / 2)} ${n2(y - 124.5 * k + dy)}) scale(${k.toFixed(5)})`, px = (v: number) => n2(v / k);
+  const edge = (dy: number, c: string, wide: number, o: number) => `<path d="${FW}" transform="${at(dy)}" fill="none" stroke="${c}" stroke-width="${px(wide)}" opacity="${o}"/>`;
+  // the floor keeps the colour of the cover: only the light on the edges tells that it is cut in
+  return `<clipPath id="fwc"><path d="${FW}" transform="${at(0)}"/></clipPath>${edge(0.14, '#fff', 0.16, 0.26)}<path d="${FW}" transform="${at(0)}" fill="var(--cv)"/><path d="${FW}" transform="${at(0)}" fill="#000" opacity=".07"/><g clip-path="url(#fwc)">${edge(0.1, '#000', 0.5, 0.1)}${edge(0.06, '#000', 0.24, 0.26)}</g>`;
+}
+
+/** The ClassWiz covers: the bare shell. No photo of one was found, so there is nothing here but its shape and our mark. */
+export const blankInside = (h: number, d: string) => shell(h, d, sunk(h - 21), '', '');
 
 // ── fx-991ES PLUS ──
 interface Rows { set: number[]; sub: number; con: [title: number, head: number, first: number, step: number]; conv: [title: number, head: number, first: number, step: number] }
@@ -86,11 +95,11 @@ function esPrint(r: Rows, dash: string) {
 const ES1_ROWS: Rows = { set: [32.900, 39.700, 44.100, 48.300, 52.500, 56.500, 60.700, 65], sub: 35.500, con: [71.400, 75.700, 79.700, 3.84], conv: [119.800, 124.300, 128.400, 4.4] };
 const ES2_ROWS: Rows = { set: [32.700, 41.400, 45.100, 49, 53, 57, 62.900, 69], sub: 36.200, con: [76.300, 80.900, 85, 3.9], conv: [128, 132.200, 136.300, 4.5] };
 export const es1Inside = (d: string) => shell(207, d,
-  `<path d="${round(10, 7.500, 80, 9, 3)}" fill="#000" opacity=".16"/>${dent('M10 8.500V14.500Q10 16.500 13 16.500H87Q90 16.500 90 14.500V8.500')}${[15.500, 81.200].map((x) => dent(round(x, 18.700, 3.300, 7, 0.4))).join('')}`,
+  `<path d="${round(10, 7.500, 80, 9, 3)}" fill="#000" opacity=".16"/>${dent('M10 8.500V14.500Q10 16.500 13 16.500H87Q90 16.500 90 14.500V8.500')}${[15.500, 81.200].map((x) => dent(round(x, 18.700, 3.300, 7, 0.4))).join('')}${sunk(186)}`,
   `<path d="${round(13, 28.500, 75, 144.500, 1.5)}" fill="#1d2046" opacity=".55"/><path d="${round(13, 28.500, 75, 144.500, 1.5)}" fill="none" stroke="#fff" stroke-width=".2" opacity=".14"/>`, esPrint(ES1_ROWS, ' − '));
 /** The ribs and marks that both second-edition covers have inside. */
 const ribs = dent('M11 191.500Q18 190.300 27 191.500M73 191.500Q82 190.300 89 191.500', 0.8) + dent('M1.500 60H4.500M1.500 63H4.500M95.500 60H98.500M95.500 63H98.500M1.500 136H4.500M1.500 139H4.500M95.500 136H98.500M95.500 139H98.500', 0.5);
-export const es2Inside = (d: string) => shell(211, d, dent(round(10, 5, 80, 16, 7.500), 0.6) + ribs,
+export const es2Inside = (d: string) => shell(211, d, dent(round(10, 5, 80, 16, 7.500), 0.6) + ribs + sunk(192),
   `<path d="${round(13.500, 26, 74.500, 154, 1.2)}" fill="var(--label,rgba(120,124,132,.16))"/><path d="${round(13.500, 26, 74.500, 154, 1.2)}" fill="none" stroke="#fff" stroke-width=".18" opacity=".16"/>`, esPrint(ES2_ROWS, ' - '));
 
 // ── fx-100MS, second edition ──
@@ -100,7 +109,7 @@ const ms2Print = () => {
     keys([S, M, '(CLR)', ['2'], '(Mode)', ['=']], X, 31.500, k) + keys([S, M, '(CLR)', ['3'], '(All)', ['=']], X, 36.900, k) + keys([M, M, M, M], X, 41, k) + keys([M, M, ['2'], '(◀CONT▶)'], X, 44.500, k);
 };
 export const ms2Inside = (d: string) => shell(211, d,
-  `${dent(round(10, 5, 80, 17.500, 8), 0.6)}${ribs}${dent('M14 52.500H37.500V199M69 52.500V199', 0.25)}${dent('M54 88a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM54 176a4 4 0 1 1-8 0a4 4 0 1 1 8 0z', 0.3)}${dent(round(46.500, 128, 7, 24, 3.500), 0.35)}<text transform="translate(48.900 134) rotate(90)" font-size="3" ${SANS} fill="#000" opacity=".5">&gt;PS&lt;</text>`,
+  `${dent(round(10, 5, 80, 17.500, 8), 0.6)}${ribs}${dent('M14 52.500H37.500V199M69 52.500V199', 0.25)}${dent('M54 88a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM54 176a4 4 0 1 1-8 0a4 4 0 1 1 8 0z', 0.3)}${dent(round(46.500, 128, 7, 24, 3.500), 0.35)}<text transform="translate(48.900 134) rotate(90)" font-size="3" ${SANS} fill="#000" opacity=".5">&gt;PS&lt;</text>${sunk(192)}`,
   `<path d="${round(14, 28, 72, 19.500, 1.6)}" fill="#000" opacity=".3"/>`, ms2Print());
 
 // ── fx-100MS, first edition ──
@@ -122,5 +131,5 @@ const ms1Print = () => {
     show(142.900, 8.800, 'Freq1=', '1.', 'x') + end([['down']], 143.500) + show(152, 8.800, 'X2=', '47.', 'x') + end([['down']], 152.600) + show(161.100, 8.800, 'X2=', '34.', 'x') + end(['34', ['=']], 161.900) +
     dot(168.500) + text('Mean :', X + 1.400, 168.500, 2.9) + keys([['AC'], S, ['S-VAR'], ['1'], '(x̄)', ['=']], X, 173, { ...k, gap: 0.3 }) + show(170.200, 8.800, 'x̄', '24.') + `<text transform="translate(85.500 172) rotate(-90)" font-size="2.300" font-weight="500">HA311172-4</text>`;
 };
-export const ms1Inside = (d: string) => shell(201, d, dent('M2.500 11.500Q7 11.800 10 10.500V8M97.500 11.500Q93 11.800 90 10.500V8', 0.9),
+export const ms1Inside = (d: string) => shell(201, d, dent('M2.500 11.500Q7 11.800 10 10.500V8M97.500 11.500Q93 11.800 90 10.500V8', 0.9) + sunk(187),
   `<path d="${round(16.500, 18.500, 70.500, 159.500, 1.5)}" fill="#0c1226" opacity=".38"/><path d="${round(16.500, 18.500, 70.500, 159.500, 1.5)}" fill="none" stroke="#fff" stroke-width=".2" opacity=".18"/>`, ms1Print());

@@ -25,7 +25,28 @@ function build() {
   down = DOWN.map(open);
   up = UP.map(open);
 }
-let last = -1;
+/** An iPhone mutes a web page's sounds with its silent switch unless the page says it
+    plays sound on purpose. The person has the sound switched on here, so it does. */
+function loud() {
+  const s = (navigator as { audioSession?: { type: string } }).audioSession;
+  try {
+    if (s && s.type !== 'playback') s.type = 'playback';
+  } catch {
+    /* an older Safari */
+  }
+}
+function resume(c: AudioContext) {
+  loud();
+  if (c.state !== 'running') void c.resume().catch(() => {});
+}
+if (typeof document !== 'undefined') {
+  // Safari lets sound start when a finger lifts, not when it lands
+  for (const n of ['touchend', 'pointerup', 'click'] as const)
+    document.addEventListener(n, () => pressed && feel.sound && ctx && ctx.state !== 'running' && resume(ctx), { capture: true, passive: true });
+  // Left running in the background, iOS can bring it back silent; the next press wakes it.
+  document.addEventListener('visibilitychange', () => document.hidden && ctx?.state === 'running' && void ctx.suspend().catch(() => {}));
+}
+let last = -1, pressed = false;
 function play(set: 'down' | 'up', gain: number, big: boolean) {
   if (!feel.sound) return;
   try {
@@ -33,7 +54,8 @@ function play(set: 'down' | 'up', gain: number, big: boolean) {
       ctx = new AudioContext({ latencyHint: 'interactive' });
       build();
     }
-    if (ctx.state !== 'running') void ctx.resume();
+    pressed = true;
+    resume(ctx);
     const list = set === 'down' ? down : up, src = ctx.createBufferSource(), g = ctx.createGain();
     // never the same take twice running
     let i = Math.floor(Math.random() * list.length);
@@ -86,7 +108,8 @@ function wake() {
     ctx = new AudioContext({ latencyHint: 'interactive' });
     build();
   }
-  if (ctx.state !== 'running') void ctx.resume();
+  pressed = true;
+  if (feel.sound) resume(ctx);
   return ctx;
 }
 /** Plastic rubbing on plastic: louder and brighter the faster it moves. */
